@@ -209,6 +209,27 @@ it back to the ledger. Pilot = 200 movies, stratified by first genre (seed 42, l
 allocation), run with `dotnet run -- experiment-embed --pilot`; the full pass (every movie with a
 non-empty overview) runs only after the pilot findings are reviewed.
 
+### Dual-dataset visualisation (planned — after the full run + benchmark)
+
+Once Experiment B exists, the 3-D page gets an **"Embedding input"** radio selector at the very
+top of the sidebar (above *Find a title*):
+
+1. **Full metadata** — title + year + genres + tags + overview (Experiment A)
+2. **Content only** — title + overview (Experiment B)
+
+Both datasets use the same qwen3-embedding:8b model; the comparison is embedding *input* only —
+no model switching. Per dataset, `VizExportService` precomputes PCA coordinates, explained
+variance, exact neighbours, sample-query rankings + similarities and query-marker positions;
+switching updates all of them instantly (no morphing required) while preserving camera
+orientation, zoom and the pinned movie (its neighbour lines re-point into the new dataset).
+Genre assignments and colours are identical across datasets (same MovieIds), and the
+*Show genre colours* checkbox stays independent of the selector. The export keeps one shared
+movie-metadata block plus separate per-dataset blocks (no unnecessary duplication), exposes
+**no raw embedding vectors**, and adds no backend — the site stays static. A visible indicator
+shows the active embedding input and the retained PCA variance.
+Note: Experiment B covers only the 15,992 movies with a non-empty overview, so the
+content-only view plots a subset of the full-metadata view's 16,287 points.
+
 ## 7. Code map
 
 ```
