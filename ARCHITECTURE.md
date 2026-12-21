@@ -180,7 +180,36 @@ No training, no matrix factorisation: the "model" is just the geometry of the em
 space. It is a good baseline and explainable — you can print the liked movies that formed the
 centroid.
 
-## 6. Code map
+## 6. Genre-discovery experiment (off-pipeline, read-only on the database)
+
+Research question: **how much of the observed genre clustering comes from explicitly embedding
+genre names and user tags?** Two embedding sets are compared:
+
+| | Experiment A (baseline) | Experiment B (content-only) |
+|---|---|---|
+| Input | title + year + genres + top-5 tags + overview (`EmbedService.BuildDocumentText`) | `Title + ". " + Overview` verbatim — nothing else |
+| Where | SQL Server `Movies.Embedding` (`vector(1998)`) | local binary cache, **never** SQL Server |
+
+Data-protection rules baked into `GenreDiscoveryService`: no migrations, no table changes, no
+writes to the database, no Ollama configuration changes; genre labels are used only for
+*evaluation*, never as model input (naturally occurring genre words inside plot summaries are
+kept — stripping them would edit the data, not test the model).
+
+Cache layout (`experiments/genre-discovery/{pilot,full}/`, gitignored via `experiments/`):
+
+```
+manifest.json   metadata: model, dims, input spec, sample, norms, timings
+entries.jsonl   append-only ledger: one {"id","text","norm"} per line — also the resume truth
+vectors.f32     little-endian float32[n × 1998]; row k = ledger line k
+```
+
+Resume/self-healing: the ledger's line count decides what is already cached; the blob row is
+appended *before* its ledger line, so a crash can only leave the blob longer — resume truncates
+it back to the ledger. Pilot = 200 movies, stratified by first genre (seed 42, largest-remainder
+allocation), run with `dotnet run -- experiment-embed --pilot`; the full pass (every movie with a
+non-empty overview) runs only after the pilot findings are reviewed.
+
+## 7. Code map
 
 ```
 Program.cs                         composition root (DI, logging) + command dispatcher
@@ -191,8 +220,11 @@ Services/OverviewProviders.cs      IOverviewProvider: TMDB (key) and Wikipedia (
 Services/EnrichService.cs          parallel, resumable overview fetching
 Services/EmbedService.cs           document text composition, batched Ollama embedding
 Services/RecommendationService.cs  search / similar / for-user LINQ queries
+Services/VizExportService.cs       PCA (1998→3) + exact neighbours + sample queries → docs/data/movies.json
+Services/GenreDiscoveryService.cs  experiment B: content-only embeddings → gitignored binary cache (section 6)
 Migrations/                        EF Core migrations (schema as code)
 docker-compose.yml                 SQL Server 2025, shared volume with ../vector-search-ef
+docs/                              static explainer site (three.js + SVG, no build step)
 ```
 
 ```mermaid
@@ -227,7 +259,7 @@ classDiagram
     Movie "1" --> "*" Tag
 ```
 
-## 7. Gotchas discovered while building this
+## 8. Gotchas discovered while building this
 
 1. **Nullable `SqlVector<float>?` on entities (EF Core 11.0.0).** Loading a `Movie` entity
    returns `Embedding == null` even when the column has data; reading the same column through
@@ -243,7 +275,7 @@ classDiagram
    `search_query:`; forgetting them silently degrades ranking. The current model (qwen3-embedding:8b)
    needs none — prefixes live in `EmbeddingConfig` and are empty for it.
 
-## 8. Where this differs from pgvector
+## 9. Where this differs from pgvector
 
 | | SQL Server 2025 | pgvector |
 |---|---|---|

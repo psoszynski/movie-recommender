@@ -133,6 +133,9 @@ dotnet run -- stats                  # pipeline progress
 dotnet run -- embed --force          # recompute all vectors (after changing the embedding text/model)
 dotnet run -- enrich --limit 100     # try 100 more movies only
 dotnet run -- reset                  # drop & recreate the database
+dotnet run -- export-viz             # regenerate docs/data/movies.json (PCA snapshot for the explainer page)
+dotnet run -- experiment-embed --pilot   # genre-discovery experiment: 200-movie content-only pilot
+                                        # (cached under experiments/, read-only on the database)
 ```
 
 ### Changing the schema
@@ -165,7 +168,7 @@ FROM Movies WHERE Embedding IS NOT NULL ORDER BY dist;
 using the vectors from *your* database:
 
 1. **Embeddings** — the exact text composed per movie, its 1998 floats, and Ollama vs. Azure AI Foundry code.
-2. **Vector space** — 3,650 movies projected to 3-D with PCA; hover/click to see true 1998-d neighbours, or fire real queries.
+2. **Vector space** — all 16,287 titles projected to 3-D with PCA; hover/click to see true 1998-d neighbours, or fire real queries. A **"Show genre colours"** checkbox crossfades the cloud between genre palette and neutral white (the raw distribution before genre labels are revealed); activated queries/searches dim unrelated points and grow luminous connection lines with travelling pulses; sample queries open a **ranked results panel** (rank, title, year, genres, cosine similarity = 1 − distance to 4 dp, similarity bar) whose rows highlight and pin their 3-D point.
 3. **Distance** — drag two vectors to see cosine / euclidean / dot change; real cosine matrix between stored vectors.
 4. **Database** — `vector(1998)` schema, EF Core LINQ, and an animated `VECTOR_DISTANCE` full scan.
 5. **Indexing** — DiskANN greedy graph search animation + `CREATE VECTOR INDEX` / `VECTOR_SEARCH` (not yet used in this repo).
@@ -175,9 +178,9 @@ using the vectors from *your* database:
 Regenerate the data file after re-embedding (needs Ollama for the sample queries):
 
 ```sh
-dotnet run -- export-viz                 # writes docs/data/movies.json (~1 MB, movies with ≥5 ratings)
-dotnet run -- export-viz --min-ratings 1 # include every movie
-python3 -m http.server 8765 -d docs      # preview at http://localhost:8765/
+dotnet run -- export-viz                  # writes docs/data/movies.json (~5 MB, every embedded title)
+dotnet run -- export-viz --min-ratings 50 # shrink the file to well-rated titles
+python3 -m http.server 8765 -d docs       # preview at http://localhost:8765/
 ```
 
 To publish on GitHub Pages: repo **Settings → Pages → Deploy from a branch → `main` / `/docs`**.
@@ -190,9 +193,13 @@ To publish on GitHub Pages: repo **Settings → Pages → Deploy from a branch �
 | `OLLAMA_URL` | `http://localhost:11434` | Ollama endpoint |
 | `TMDB_API_KEY` | *(unset)* | Enables TMDB overviews |
 | `MOVIEREC_DATA_DIR` | `bin/.../data` | Where the MovieLens zip is cached |
+| `MOVIEREC_EXPERIMENTS_DIR` | `./experiments/genre-discovery` | Cache for the genre-discovery experiment vectors (gitignored) |
 
 ## Experiments to try
 
+- **Genre discovery** (in progress): can qwen3-embedding cluster movies by genre from plot text alone,
+  with genres/tags/year withheld? See `Services/GenreDiscoveryService.cs` and the pilot cache under
+  `experiments/genre-discovery/` — `experiment-embed --pilot` first, full run after reviewing findings.
 - Set `Microsoft.EntityFrameworkCore` logging to `Information` in `Program.cs` and read the generated `VECTOR_DISTANCE` SQL.
 - Add a query instruct to `EmbeddingConfig.QueryPrefix` (qwen3-embedding supports instruction-tuned queries) and compare result quality.
 - Change `BuildDocumentText` (e.g. drop genres, or add top-rated user tags only) and `embed --force`.
