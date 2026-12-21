@@ -13,9 +13,9 @@ namespace MovieRecommender.Services;
 /// What it does:
 ///   1. Loads every embedded title (movies and series) with at least <c>minRatings</c> ratings
 ///      (0 = everything; raise it to shrink the file and favour titles people recognise).
-///   2. Runs PCA (768 → 3) so the browser can plot movies as points in 3-D. PCA is a linear
+///   2. Runs PCA (1998 → 3) so the browser can plot movies as points in 3-D. PCA is a linear
 ///      projection, so distances are only approximately preserved — the page says so.
-///   3. For each movie computes its 5 nearest neighbours by cosine in the *full* 768-d space,
+///   3. For each movie computes its 5 nearest neighbours by cosine in the *full* 1998-d space,
 ///      so hovering a point can show "true" neighbours vs. what the 3-D picture suggests.
 ///   4. Embeds a handful of example queries with the same model and projects them with the same
 ///      PCA basis, so the page can animate "query lands here, nearest movies are these".
@@ -154,7 +154,7 @@ public sealed class VizExportService(MovieDbContext db, EmbedService embed, ILog
             outputPath, fs.Length, basis.ExplainedVariance.Sum());
     }
 
-    // Power iteration with deflation. Fine for 3 components on a few thousand × 768 matrix;
+    // Power iteration with deflation. Fine for 3 components on a few thousand × 1998 matrix;
     // a real pipeline would use a proper SVD, but this keeps the demo dependency-free.
     private static (double[][] Vectors, double[] ExplainedVariance) PrincipalComponents(double[][] data, int k, CancellationToken ct)
     {

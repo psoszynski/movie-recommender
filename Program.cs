@@ -262,7 +262,7 @@ static int Usage(string? error)
 {
     if (error is not null) Console.Error.WriteLine($"Error: {error}\n");
     Console.WriteLine("""
-        MovieRecommender — EF Core 11 + SQL Server 2025 vectors + Ollama (nomic-embed-text)
+        MovieRecommender — EF Core 11 + SQL Server 2025 vectors + Ollama (qwen3-embedding:8b)
 
         Pipeline:
           migrate                       apply EF migrations (creates the MovieRec database)

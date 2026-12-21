@@ -3,9 +3,9 @@
 A learning project that turns the public **MovieLens** dataset into a semantic search +
 recommendation engine, entirely on your Mac:
 
-- **.NET 11 / EF Core 11** code-first model with a native `vector(768)` column
+- **.NET 11 / EF Core 11** code-first model with a native `vector(1998)` column
 - **SQL Server 2025** (Docker) — `VECTOR_DISTANCE` combined with ordinary `WHERE` filters
-- **Ollama + nomic-embed-text** — free, local embeddings via `Microsoft.Extensions.AI`
+- **Ollama + qwen3-embedding:8b** — free, local embeddings via `Microsoft.Extensions.AI`
 - Plot overviews from **TMDB** (optional API key) or **Wikipedia** (no key)
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for diagrams and the "why" behind each piece, or open the
@@ -48,14 +48,14 @@ Handy: `docker compose stop` / `start` keep data; `docker compose down -v` wipes
 ## 2. Start Ollama and pull the embedding model
 
 ```sh
-ollama serve &                 # or start the Ollama menu-bar app
-ollama pull nomic-embed-text   # ~270 MB, 768-dimensional embeddings
+ollama serve &                       # or start the Ollama menu-bar app
+ollama pull qwen3-embedding:8b       # ~4.7 GB, native 4096-d embeddings (MRL-truncated to 1998-d)
 ```
 
-Verify:
+Verify (ask for the truncated 1998-d prefix that fits the `vector(1998)` column):
 
 ```sh
-curl -s localhost:11434/api/embed -d '{"model":"nomic-embed-text","input":"hello"}' | head -c 200
+curl -s localhost:11434/api/embed -d '{"model":"qwen3-embedding:8b","input":"hello","dimensions":1998}' | head -c 200
 ```
 
 ## 3. (Optional) TMDB API key — better plot summaries
@@ -81,7 +81,7 @@ dotnet run -- sync
 | 1 | `migrate` | EF migrations create `MovieRec` with `Movies`, `Ratings`, `Tags` | 2 s |
 | 2 | `import` | Downloads `ml-latest-small.zip` (1 MB), loads 9.7k movies, 100k ratings, 3.7k tags, computes rating aggregates | 10 s |
 | 3 | `enrich` | Fetches plot overviews (4 parallel HTTP requests) | TMDB: ~5 min · Wikipedia: 1 h+ |
-| 4 | `embed` | Embeds `title + year + genres + tags + overview` with Ollama in batches of 32 | ~2.5 min |
+| 4 | `embed` | Embeds `title + year + genres + tags + overview` with Ollama in batches of 32 | ~50 min (qwen3-embedding:8b is ~8× slower per doc than nomic-embed-text) |
 
 `embed` is also *self-healing*: if an overview arrives after a movie was already embedded, the
 stored `EmbeddingText` no longer matches and the movie is re-embedded on the next run.
@@ -154,7 +154,7 @@ docker exec -it vector-demo-sql /opt/mssql-tools18/bin/sqlcmd \
 Try raw T-SQL vector search:
 
 ```sql
-DECLARE @q vector(768) = (SELECT TOP 1 Embedding FROM Movies WHERE Title = 'The Matrix');
+DECLARE @q vector(1998) = (SELECT TOP 1 Embedding FROM Movies WHERE Title = 'The Matrix');
 SELECT TOP 5 Title, VECTOR_DISTANCE('cosine', Embedding, @q) AS dist
 FROM Movies WHERE Embedding IS NOT NULL ORDER BY dist;
 ```
@@ -164,10 +164,10 @@ FROM Movies WHERE Embedding IS NOT NULL ORDER BY dist;
 `docs/` is a static site (three.js + SVG, no build step) that explains how semantic indexing works
 using the vectors from *your* database:
 
-1. **Embeddings** — the exact text composed per movie, its 768 floats, and Ollama vs. Azure AI Foundry code.
-2. **Vector space** — 3,650 movies projected to 3-D with PCA; hover/click to see true 768-d neighbours, or fire real queries.
+1. **Embeddings** — the exact text composed per movie, its 1998 floats, and Ollama vs. Azure AI Foundry code.
+2. **Vector space** — 3,650 movies projected to 3-D with PCA; hover/click to see true 1998-d neighbours, or fire real queries.
 3. **Distance** — drag two vectors to see cosine / euclidean / dot change; real cosine matrix between stored vectors.
-4. **Database** — `vector(768)` schema, EF Core LINQ, and an animated `VECTOR_DISTANCE` full scan.
+4. **Database** — `vector(1998)` schema, EF Core LINQ, and an animated `VECTOR_DISTANCE` full scan.
 5. **Indexing** — DiskANN greedy graph search animation + `CREATE VECTOR INDEX` / `VECTOR_SEARCH` (not yet used in this repo).
 6. **Pipeline** — build-time vs. query-time flow of this repo.
 7. **Big picture** — same pipeline with enterprise / school / public-sector nouns, how RAG uses it, operating mechanisms it enables, and applications by sector.
@@ -194,9 +194,10 @@ To publish on GitHub Pages: repo **Settings → Pages → Deploy from a branch �
 ## Experiments to try
 
 - Set `Microsoft.EntityFrameworkCore` logging to `Information` in `Program.cs` and read the generated `VECTOR_DISTANCE` SQL.
-- Remove the `search_document:` / `search_query:` prefixes in `EmbedService` and re-embed — compare result quality.
+- Add a query instruct to `EmbeddingConfig.QueryPrefix` (qwen3-embedding supports instruction-tuned queries) and compare result quality.
 - Change `BuildDocumentText` (e.g. drop genres, or add top-rated user tags only) and `embed --force`.
-- Swap `nomic-embed-text` for `mxbai-embed-large` (1024 dims): update `EmbeddingConfig`, add a migration, `embed --force`.
+- Swap `qwen3-embedding:8b` for `:4b` (2560 dims) or `:0.6b` (1024 dims): update `EmbeddingConfig`, add a migration, `embed --force`.
+- Try the full 4096-d vectors with a `vector(4096, float16)` column (preview feature — needs `PREVIEW_FEATURES = ON`) and compare search quality against the 1998-d truncation.
 - Compare `euclidean` vs `cosine` in `RecommendationService.RankAsync`.
 - Try the `for-user` centroid with different weighting (`Stars - 2.5`, or only 5★ movies).
 - Add hybrid search: SQL Server full-text index on `Overview` + reciprocal-rank fusion with the vector ranking.

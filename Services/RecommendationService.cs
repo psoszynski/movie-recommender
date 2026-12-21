@@ -63,7 +63,7 @@ public sealed class RecommendationService(MovieDbContext db, EmbedService embedS
 
         if (liked.Count == 0) return (0, []);
 
-        // Weighted centroid in C#. ~hundreds of 768-d vectors — trivial.
+        // Weighted centroid in C#. ~hundreds of 1998-d vectors — trivial.
         var centroid = new float[EmbeddingConfig.Dimensions];
         float totalWeight = 0;
         foreach (var l in liked)

@@ -16,8 +16,8 @@
   │Wikipedia│    │                                             ▼                 │
   └─────────┘    │                                     ┌───────────────┐         │
                  │  ┌───────────────────────────┐      │    Ollama     │         │
-                 │  │ search / similar / for-user│◀────▶│nomic-embed-   │         │
-                 │  │   (RecommendationService)  │      │text  (768-d)  │         │
+                 │  │ search / similar / for-user│◀────▶│qwen3-embedding│         │
+                 │  │   (RecommendationService)  │      │:8b  (1998-d)  │         │
                  │  └─────────────┬─────────────┘      └───────────────┘         │
                  └────────────────┼───────────────────────────────────────────────┘
                                   │ EF Core 11  (LINQ → T-SQL)
@@ -25,7 +25,7 @@
                  ┌──────────────────────────────────────────────────────────────┐
                  │  SQL Server 2025  (Docker, container vector-demo-sql)         │
                  │                                                              │
-                 │   Movies ──1:N── Ratings          Movies.Embedding vector(768)│
+                 │   Movies ──1:N── Ratings          Movies.Embedding vector(1998)│
                  │     └────1:N── Tags               ORDER BY VECTOR_DISTANCE() │
                  └──────────────────────────────────────────────────────────────┘
 ```
@@ -45,10 +45,10 @@ flowchart LR
         REC[RecommendationService]
     end
 
-    OLL[Ollama<br/>nomic-embed-text]
+    OLL[Ollama<br/>qwen3-embedding:8b]
 
     subgraph SQL["SQL Server 2025 (Docker)"]
-        M[(Movies<br/>Embedding vector 768)]
+        M[(Movies<br/>Embedding vector 1998)]
         R[(Ratings)]
         T[(Tags)]
     end
@@ -98,7 +98,7 @@ stateDiagram-v2
  Tags: pixar, fun. Toy Story is a 1995 American animated adventure comedy film ..."
 ```
 
-- `search_document:` — nomic-embed-text is asymmetric; documents and queries use different prefixes.
+- No prefixes — qwen3-embedding:8b needs none for our use; plain composed text is embedded as-is (nomic-embed-text, the previous model, required `search_document:` / `search_query:` prefixes).
 - Title/year/genres — structured metadata the model can exploit ("90s animated").
 - Up to 5 most common user tags — crowd-sourced semantics ("mind-bending", "twist ending").
 - Overview — the main semantic content.
@@ -115,8 +115,8 @@ sequenceDiagram
     participant S as SQL Server
 
     U->>R: search "lonely robot finds love" --after 2000
-    R->>O: embed "search_query: lonely robot finds love"
-    O-->>R: float[768]
+    R->>O: embed "lonely robot finds love" (dimensions: 1998)
+    O-->>R: float[1998]
     R->>S: SELECT TOP 10 ... WHERE Embedding IS NOT NULL AND Year >= 2000<br/>ORDER BY VECTOR_DISTANCE('cosine', Embedding, @q)
     S-->>R: ranked rows
     R-->>U: table of hits
@@ -148,7 +148,7 @@ ORDER BY VECTOR_DISTANCE('cosine', [m].[Embedding], @vec)
 ```
 
 This is an **exact** (brute-force) scan: SQL Server computes the distance for every candidate
-row. For ~10k × 768 floats (~30 MB) it takes a few milliseconds. At millions of rows you would
+row. For ~16k × 1998 floats (~130 MB) it takes a few tens of milliseconds. At millions of rows you would
 add a DiskANN vector index for approximate nearest-neighbour search. Status (Oct 2026): GA in
 Azure SQL Database / Fabric / MI always-up-to-date, **preview in SQL Server 2025** (our Docker
 container). To experiment locally:
@@ -239,8 +239,9 @@ classDiagram
    `429 Retry-After: 45s` for the rest of the evening. Default is now 4; the provider honours
    `Retry-After` and leaves failed rows `NULL` so the next run retries them. Use a TMDB key
    for the full dataset.
-4. **Asymmetric embedding prefixes.** nomic-embed-text wants `search_document:` / `search_query:`;
-   forgetting them silently degrades ranking.
+4. **Asymmetric embedding prefixes.** nomic-embed-text (the original model) wanted `search_document:` /
+   `search_query:`; forgetting them silently degrades ranking. The current model (qwen3-embedding:8b)
+   needs none — prefixes live in `EmbeddingConfig` and are empty for it.
 
 ## 8. Where this differs from pgvector
 

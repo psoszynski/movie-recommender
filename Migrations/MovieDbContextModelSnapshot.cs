@@ -17,7 +17,7 @@ partial class MovieDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261126113138_AddMediaTypeAndSource";
+    public override string LastMigrationId => "20261221182532_Qwen3Embedding1998";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -37,7 +37,7 @@ partial class MovieDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("float");
 
                 b.Property<SqlVector<float>?>("Embedding")
-                    .HasColumnType("vector(768)");
+                    .HasColumnType("vector(1998)");
 
                 b.Property<string>("EmbeddingModel")
                     .HasMaxLength(100)

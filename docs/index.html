@@ -43,9 +43,9 @@
     </p>
     <div class="hero-stats" id="hero-stats">
       <div><b data-count>16,287</b><span>titles embedded</span></div>
-      <div><b>768</b><span>dimensions each</span></div>
+      <div><b data-dims>1998</b><span>dimensions each</span></div>
       <div><b>98%</b><span>with plot overviews</span></div>
-      <div><b>9 ms</b><span>exact scan, no index</span></div>
+      <div><b>11 ms</b><span>exact scan, no index</span></div>
     </div>
     <a class="scroll-hint" href="#embed">↓ start with the text</a>
   </div>
@@ -70,8 +70,8 @@
       <select id="embed-pick"></select>
       <p class="muted small">This is the exact text the recommender composes per movie
         (<code>EmbedService.BuildDocumentText</code>) — title, year, genres, popular tags, and the
-        TMDB overview. The <code>search_document:</code> prefix tells nomic-embed-text this is a
-        document, not a query.</p>
+        TMDB overview. qwen3-embedding:8b needs no prefix; plain text works for both documents
+        and queries.</p>
       <pre class="doc-text" id="embed-text"></pre>
     </div>
 
@@ -80,8 +80,8 @@
     </div>
 
     <div class="embed-output">
-      <label>768 floats · <code>vector(768)</code></label>
-      <svg class="vector-bars" id="embed-bars" viewBox="0 0 768 120" preserveAspectRatio="none"></svg>
+      <label>1998 floats · <code>vector(1998)</code></label>
+      <svg class="vector-bars" id="embed-bars" viewBox="0 0 1998 120" preserveAspectRatio="none"></svg>
       <div class="vector-tail" id="embed-tail"></div>
       <p class="muted small">Each bar is one dimension. Individually the numbers mean nothing;
         only the <em>direction</em> of the whole vector carries meaning. Hover another movie in
@@ -95,20 +95,21 @@
       <button class="tab" data-tab="foundry" role="tab">Cloud: Azure AI Foundry</button>
     </div>
     <div class="tab-panel active" data-panel="ollama">
-      <p>What this repo uses. <code>nomic-embed-text</code> runs on your machine; nothing leaves it.
+      <p>What this repo uses. <code>qwen3-embedding:8b</code> runs on your machine; nothing leaves it.
          <code>OllamaApiClient</code> implements <code>IEmbeddingGenerator&lt;string, Embedding&lt;float&gt;&gt;</code>
          from <code>Microsoft.Extensions.AI</code>, so the rest of the app never knows which model it's talking to.</p>
 <pre><code><span class="c">// Program.cs — one registration decides the model</span>
 builder.Services.AddSingleton&lt;IEmbeddingGenerator&lt;string, Embedding&lt;float&gt;&gt;&gt;(
-    _ =&gt; <span class="k">new</span> OllamaApiClient(<span class="k">new</span> Uri(<span class="s">"http://localhost:11434"</span>), <span class="s">"nomic-embed-text"</span>));
+    _ =&gt; <span class="k">new</span> OllamaApiClient(<span class="k">new</span> Uri(AppSettings.OllamaUrl), EmbeddingConfig.ModelName));
 
-<span class="c">// EmbedService.cs — the call itself, batched</span>
-<span class="k">var</span> vectors = <span class="k">await</span> embedder.GenerateAsync(texts, cancellationToken: ct);
+<span class="c">// EmbedService.cs — the call itself, batched, with the dimension the column needs</span>
+<span class="k">var</span> vectors = <span class="k">await</span> embedder.GenerateAsync(texts, <span class="k">new</span> EmbeddingGenerationOptions
+{ Dimensions = EmbeddingConfig.Dimensions }, cancellationToken: ct);
 movie.Embedding = <span class="k">new</span> SqlVector&lt;<span class="k">float</span>&gt;(vectors[i].Vector);</code></pre>
       <ul class="facts">
-        <li><b>768</b> dimensions, ~270 MB model</li>
-        <li><b>~70 movies/s</b> on an M-series Mac — the first 9,742 (MovieLens) took 2m 23s</li>
-        <li>Asymmetric: prefix documents with <code>search_document:</code>, queries with <code>search_query:</code></li>
+        <li><b>1998</b> dimensions — MRL-truncated from the model's native 4096 to fit the float32 column ceiling; ~4.7 GB model</li>
+        <li><b>~5 movies/s</b> on an M-series Mac — a full 16,287-title pass takes ~50 min</li>
+        <li>Symmetric for our use: no prefixes (nomic-embed-text, the previous model, wanted <code>search_document:</code> / <code>search_query:</code>)</li>
       </ul>
     </div>
     <div class="tab-panel" data-panel="foundry">
@@ -140,7 +141,7 @@ builder.Services.AddSingleton&lt;IEmbeddingGenerator&lt;string, Embedding&lt;flo
     <span class="step">02</span>
     <h2>The vector space, with real data</h2>
     <p>Every point below is one of the <b id="space-count">16,287</b> movies and TV series in this recommender
-       (MovieLens titles plus newer movies and series from TMDB). Their 768-dimensional vectors were squashed to 3-D with PCA so you can see them.
+       (MovieLens titles plus newer movies and series from TMDB). Their 1998-dimensional vectors were squashed to 3-D with PCA so you can see them.
        <b>Type</b> a title to find it, <b>drag</b> to orbit, <b>scroll</b> to zoom, <b>hover</b> a point, <b>click</b> to pin it and see its true
        nearest neighbours. <b>Double-click</b> to go full screen (and again, or <kbd>Esc</kbd>, to come back).</p>
   </div>
@@ -160,7 +161,7 @@ builder.Services.AddSingleton&lt;IEmbeddingGenerator&lt;string, Embedding&lt;flo
       <div class="side-block">
         <label>Try a query</label>
         <div class="query-list" id="query-list"></div>
-        <p class="muted small">Each query was embedded with the same model; its 8 nearest titles (by cosine in full 768-d) light up.
+        <p class="muted small">Each query was embedded with the same model; its 8 nearest titles (by cosine in full 1998-d) light up.
            The yellow marker sits at the centre of those 8: a raw query vector lies off to the side of the
            movie vectors, and a 3-D projection would exaggerate that gap.</p>
       </div>
@@ -182,9 +183,9 @@ builder.Services.AddSingleton&lt;IEmbeddingGenerator&lt;string, Embedding&lt;flo
 
   <div class="callout">
     <b>Honesty note.</b> Three PCA axes explain only <span id="space-var">11.6%</span> of the variance in these
-    vectors. Clusters you see are real, but two points that look close here may be far apart in 768-d — and
+    vectors. Clusters you see are real, but two points that look close here may be far apart in 1998-d — and
     vice versa. That's why the neighbour lines use the <em>full</em> vectors, not the 3-D picture.
-    It's also why we can't simply index on x, y, z: the geometry that matters lives in all 768 dimensions.
+    It's also why we can't simply index on x, y, z: the geometry that matters lives in all 1998 dimensions.
   </div>
 </section>
 
@@ -200,7 +201,7 @@ builder.Services.AddSingleton&lt;IEmbeddingGenerator&lt;string, Embedding&lt;flo
   <div class="distance-grid">
     <div class="card dist-playground">
       <svg id="dist-svg" viewBox="0 0 420 420"></svg>
-      <p class="muted small">2-D for illustration. The math is identical in 768-D.</p>
+      <p class="muted small">2-D for illustration. The math is identical in 1998-D.</p>
     </div>
     <div class="dist-metrics">
       <div class="metric card" data-metric="cosine">
@@ -253,7 +254,7 @@ builder.Services.AddSingleton&lt;IEmbeddingGenerator&lt;string, Embedding&lt;flo
   AvgRating    <span class="t">float</span>          <span class="k">NULL</span>,
   RatingCount  <span class="t">int</span>            <span class="k">NOT NULL</span>,
   Overview     <span class="t">nvarchar</span>(max)  <span class="k">NULL</span>,
-  Embedding    <span class="t">vector</span>(<span class="n">768</span>)    <span class="k">NULL</span>    <span class="c">-- ← 3,072 bytes, binary</span>
+  Embedding    <span class="t">vector</span>(<span class="n">1998</span>)   <span class="k">NULL</span>    <span class="c">-- ← 7,992 bytes, binary</span>
 );</code></pre>
       <h3>EF Core 11</h3>
 <pre><code><span class="k">public</span> SqlVector&lt;<span class="k">float</span>&gt;? Embedding { <span class="k">get</span>; <span class="k">set</span>; }
@@ -283,7 +284,7 @@ builder.Services.AddSingleton&lt;IEmbeddingGenerator&lt;string, Embedding&lt;flo
 <span class="k">WHERE</span>  Embedding <span class="k">IS NOT NULL AND</span> Year &gt;= <span class="n">2000</span>
 <span class="k">ORDER BY</span> Distance;</code></pre>
       <ul class="facts">
-        <li>Measured on the original 9,742 MovieLens rows: <b>9 ms</b>, <b>9,812 logical reads</b></li>
+        <li>Measured on all 16,287 titles (1998-d): <b>11 ms</b>, <b>~17,000 logical reads</b> (vectors live in LOB pages)</li>
         <li>Cost grows <b>linearly</b> with rows: 1M rows ≈ 1 s, 100M ≈ minutes</li>
         <li>Result is <b>exact</b> — 100% recall, every time</li>
         <li>Works on SQL Server 2025, Azure SQL, Fabric — no feature flags</li>
@@ -297,7 +298,7 @@ builder.Services.AddSingleton&lt;IEmbeddingGenerator&lt;string, Embedding&lt;flo
   <div class="section-head">
     <span class="step">05</span>
     <h2>Indexing: trading a little recall for a lot of speed <span class="pill warn">not yet used in this repo</span></h2>
-    <p>A B-tree can't index "closest direction in 768-D". Instead, vector indexes build a <b>navigable
+    <p>A B-tree can't index "closest direction in 1998-D". Instead, vector indexes build a <b>navigable
        graph</b>: each vector links to a few near neighbours. A query starts at an entry point and
        greedily hops toward the target, touching a tiny fraction of the data. SQL Server 2025 uses
        <b>DiskANN</b>, Microsoft Research's disk-friendly variant.</p>
@@ -344,15 +345,15 @@ builder.Services.AddSingleton&lt;IEmbeddingGenerator&lt;string, Embedding&lt;flo
           <tbody>
             <tr><td>Recall</td><td class="good">100%</td><td>~95–99%, tunable</td></tr>
             <tr><td>Query cost</td><td>O(n) — every row</td><td class="good">~O(log n) hops</td></tr>
-            <tr><td>10k rows</td><td class="good">9 ms, fine</td><td>no real gain</td></tr>
+            <tr><td>10k rows</td><td class="good">~10 ms, fine</td><td>no real gain</td></tr>
             <tr><td>10M rows</td><td>seconds</td><td class="good">milliseconds</td></tr>
             <tr><td>Writes</td><td class="good">free</td><td>table read-only while indexed (preview)</td></tr>
             <tr><td>Filters (WHERE)</td><td class="good">any, exact</td><td>post-filter; may return &lt; TOP_N</td></tr>
             <tr><td>EF Core 11</td><td class="good">LINQ translation</td><td>raw SQL only</td></tr>
           </tbody>
         </table>
-        <p class="muted small">Rule of thumb from this project: at ~10k rows the exact scan is already
-           under 10 ms, so the index is purely a learning exercise. The crossover where DiskANN pays for
+        <p class="muted small">Rule of thumb from this project: at ~16k rows the exact scan is already
+           ~10 ms, so the index is purely a learning exercise. The crossover where DiskANN pays for
            itself is typically in the hundreds of thousands of rows.</p>
       </div>
     </div>
@@ -374,7 +375,7 @@ builder.Services.AddSingleton&lt;IEmbeddingGenerator&lt;string, Embedding&lt;flo
       <ol>
         <li><code>import</code> — MovieLens CSVs → <code>Movies</code>, <code>Ratings</code>, <code>Tags</code></li>
         <li><code>enrich</code> — TMDB overview per movie (resumable; <code>NULL</code> = not tried, <code>""</code> = none)</li>
-        <li><code>embed</code> — compose text → Ollama → <code>vector(768)</code>; re-embeds only when text changed</li>
+        <li><code>embed</code> — compose text → Ollama → <code>vector(1998)</code>; re-embeds only when text changed</li>
       </ol>
     </div>
     <div>
@@ -395,7 +396,7 @@ builder.Services.AddSingleton&lt;IEmbeddingGenerator&lt;string, Embedding&lt;flo
     <h2>Beyond movies: the big picture</h2>
     <p>Nothing above is about films. The pipeline is <b>text → vector → nearest neighbours → filter</b>, and
        every organisation is full of text nobody can find: tickets, contracts, policies, lesson plans, case
-       files, product descriptions, emails, code. Swap the nouns and the same 9 ms query answers
+       files, product descriptions, emails, code. Swap the nouns and the same ~10 ms query answers
        <em>"has anyone dealt with this before?"</em> for any of them.</p>
   </div>
 
@@ -526,7 +527,7 @@ builder.Services.AddSingleton&lt;IEmbeddingGenerator&lt;string, Embedding&lt;flo
   <p>Built from the <a href="https://github.com/psoszynski/movie-recommender">movie-recommender</a> repo.
      Data: <a href="https://grouplens.org/datasets/movielens/">MovieLens ml-latest-small</a> ratings and
      <a href="https://www.themoviedb.org/">TMDB</a> overviews, newer movies and series (this product uses the TMDB API but is not endorsed or certified by TMDB).
-     Embeddings: nomic-embed-text via Ollama. Vector snapshot regenerated with <code>dotnet run -- export-viz</code>.</p>
+     Embeddings: qwen3-embedding:8b via Ollama. Vector snapshot regenerated with <code>dotnet run -- export-viz</code>.</p>
   <p class="muted small">3-D scene rendered with <a href="https://threejs.org">three.js</a>; everything else is hand-written SVG.</p>
 </footer>
 

@@ -12,8 +12,9 @@ namespace MovieRecommender.Models;
 ///  * Overview and Embedding are nullable on purpose: the pipeline fills them in
 ///    separate, resumable passes (import → enrich → embed). "NULL" means "not done yet",
 ///    which makes each command idempotent: it only processes rows that still need work.
-///  * Embedding is stored in SQL Server's native vector(768) column. 768 is the output
-///    size of nomic-embed-text; see <see cref="EmbeddingConfig"/>.
+///  * Embedding is stored in SQL Server's native vector(1998) column — the maximum for
+///    the GA float32 base type; qwen3-embedding:8b is truncated to fit, see
+///    <see cref="EmbeddingConfig"/>.
 /// </summary>
 public class Movie
 {
@@ -100,7 +101,22 @@ public class Tag
 
 public static class EmbeddingConfig
 {
-    /// <summary>nomic-embed-text produces 768-dimensional vectors.</summary>
-    public const int Dimensions = 768;
-    public const string ModelName = "nomic-embed-text";
+    /// <summary>
+    /// qwen3-embedding:8b natively produces 4096-d vectors, but SQL Server's float32 vector
+    /// column caps at 1998 dims (float16 would allow 3996, at the cost of a preview feature
+    /// flag and mixed-type restrictions). So we request the Matryoshka-truncated 1998-d
+    /// prefix from Ollama — the model is MRL-trained, so the leading components carry the
+    /// most signal, and Ollama re-normalises the result. Passed via
+    /// EmbeddingGenerationOptions.Dimensions on every embedding call.
+    /// </summary>
+    public const int Dimensions = 1998;
+    public const string ModelName = "qwen3-embedding:8b";
+
+    /// <summary>
+    /// Asymmetric prefixes are a nomic-embed-text convention ("search_document: " /
+    /// "search_query: "). qwen3-embedding needs none — plain text works for both
+    /// documents and queries — so these are empty for the current model.
+    /// </summary>
+    public const string DocumentPrefix = "";
+    public const string QueryPrefix = "";
 }

@@ -9,14 +9,17 @@ using MovieRecommender.Models;
 namespace MovieRecommender.Services;
 
 /// <summary>
-/// Step 3: turn each movie into a 768-d vector with nomic-embed-text running in Ollama.
+/// Step 3: turn each movie into a 1998-d vector with qwen3-embedding:8b running in Ollama.
 ///
 /// Key ideas:
 ///  * IEmbeddingGenerator (Microsoft.Extensions.AI) is the provider-neutral interface.
 ///    OllamaSharp implements it; swapping to Azure OpenAI is a one-line DI change.
-///  * nomic-embed-text is an *asymmetric* model: documents should be prefixed with
-///    "search_document: " and queries with "search_query: ". Skipping the prefixes still
-///    works but measurably hurts retrieval quality.
+///  * Every call passes EmbeddingGenerationOptions.Dimensions: qwen3-embedding:8b natively
+///    emits 4096-d vectors, but the vector(1998) column (SQL Server's float32 ceiling) needs
+///    the MRL-truncated prefix. Ollama truncates and re-normalises; skipping the option would
+///    return 4096-d vectors and fail the dimension check below.
+///  * nomic-embed-text was an *asymmetric* model needing "search_document: "/"search_query: "
+///    prefixes; qwen3-embedding needs none (see EmbeddingConfig.DocumentPrefix/QueryPrefix).
 ///  * We embed a composed text (title, year, genres, overview, popular tags) rather than
 ///    the overview alone — the metadata carries real signal for recommendations.
 ///  * Resumable + self-healing: rows with no vector, or whose EmbeddingText no longer matches
@@ -27,8 +30,10 @@ public sealed class EmbedService(
     IEmbeddingGenerator<string, Embedding<float>> embedder,
     ILogger<EmbedService> log)
 {
-    public const string DocumentPrefix = "search_document: ";
-    public const string QueryPrefix = "search_query: ";
+    private static readonly EmbeddingGenerationOptions Options = new()
+    {
+        Dimensions = EmbeddingConfig.Dimensions,
+    };
 
     public async Task RunAsync(bool force, int batchSize, CancellationToken ct)
     {
@@ -72,7 +77,7 @@ public sealed class EmbedService(
             var texts = batch.Select(x => x.Text).ToList();
 
             // One HTTP call to Ollama per batch; it returns one vector per input, in order.
-            var embeddings = await embedder.GenerateAsync(texts, cancellationToken: ct);
+            var embeddings = await embedder.GenerateAsync(texts, Options, cancellationToken: ct);
 
             foreach (var ((movie, text), embedding) in batch.Zip(embeddings))
             {
@@ -99,7 +104,7 @@ public sealed class EmbedService(
     /// </summary>
     public static string BuildDocumentText(Movie m, string[] tags)
     {
-        var sb = new StringBuilder(DocumentPrefix);
+        var sb = new StringBuilder(EmbeddingConfig.DocumentPrefix);
         sb.Append(m.Title);
         if (m.Year is int y) sb.Append(" (").Append(y).Append(')');
         if (m.Genres.Length > 0) sb.Append(". Genres: ").Append(m.Genres.Replace('|', ','));
@@ -108,10 +113,10 @@ public sealed class EmbedService(
         return sb.ToString();
     }
 
-    /// <summary>Embeds a free-text user query with the matching "search_query:" prefix.</summary>
+    /// <summary>Embeds a free-text user query (with the model's query prefix, if any).</summary>
     public async Task<SqlVector<float>> EmbedQueryAsync(string query, CancellationToken ct)
     {
-        var vector = await embedder.GenerateVectorAsync(QueryPrefix + query, cancellationToken: ct);
+        var vector = await embedder.GenerateVectorAsync(EmbeddingConfig.QueryPrefix + query, Options, cancellationToken: ct);
         return new SqlVector<float>(vector);
     }
 }

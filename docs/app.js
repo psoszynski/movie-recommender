@@ -86,7 +86,7 @@ function embeddingDemo() {
   const maxAbs = Math.max(...data.featured.flatMap((f) => f.v.map(Math.abs)));
   const rects = Array.from({ length: data.dimensions }, (_, i) =>
     el('rect', { x: i, width: 1, y: 60, height: 0 }, bars));
-  el('line', { x1: 0, x2: 768, y1: 60, y2: 60, stroke: '#273043', 'stroke-width': 0.5 }, bars);
+  el('line', { x1: 0, x2: data.dimensions, y1: 60, y2: 60, stroke: '#273043', 'stroke-width': 0.5 }, bars);
 
   // Little animated "model" between text and vector.
   flow.innerHTML = `
@@ -146,6 +146,7 @@ function vectorSpace() {
   const tooltip = $('#space-tooltip');
   $('#space-count').textContent = fmt(data.count);
   document.querySelectorAll('[data-count]').forEach((e) => { e.textContent = fmt(data.count); });
+  document.querySelectorAll('[data-dims]').forEach((e) => { e.textContent = fmt(data.dimensions); });
   $('#space-var').textContent = (data.explainedVariance.reduce((a, b) => a + b, 0) * 100).toFixed(1) + '%';
 
   const scene = new THREE.Scene();
@@ -262,7 +263,7 @@ function vectorSpace() {
     ring.position.set(...m.p); ring.visible = true; ring.lookAt(camera.position);
     $('#pinned-block').hidden = false;
     $('#pinned').innerHTML = `<b>${escapeHtml(m.t)} (${m.y})</b><span class="muted small">${m.g.replaceAll('|', ' · ')}</span>
-      <p class="muted small" style="margin:.3rem 0">Nearest in 768-D:</p>
+      <p class="muted small" style="margin:.3rem 0">Nearest in ${data.dimensions}-D:</p>
       <ol>${m.nn.map((j) => `<li>${escapeHtml(movies[j].t)} <span class="muted">(${movies[j].y})</span></li>`).join('')}</ol>
       <button class="btn" style="margin-top:.6rem;padding:.35rem .7rem;font-size:.8rem" id="unpin">clear</button>`;
     $('#unpin').onclick = () => pin(-1);
@@ -645,15 +646,15 @@ function pipelineDiagram() {
   const txt = box(230, 80, 170, 60, 'Composed text', 'BuildDocumentText');
   const ol = box(460, 80, 170, 60, 'Embedding model', data.model, '#7c9cff');
   const db = box(700, 40, 180, 140, 'SQL Server 2025', 'Movies.Embedding', '#4fd1c5');
-  el('text', { x: 790, y: 118, fill: '#8b94a7', 'font-size': 10, 'text-anchor': 'middle', 'font-family': 'monospace' }, svg).textContent = 'vector(768)';
+  el('text', { x: 790, y: 118, fill: '#8b94a7', 'font-size': 10, 'text-anchor': 'middle', 'font-family': 'monospace' }, svg).textContent = `vector(${data.dimensions})`;
   el('text', { x: 790, y: 136, fill: '#8b94a7', 'font-size': 10, 'text-anchor': 'middle', 'font-family': 'monospace' }, svg).textContent = '+ Title, Year, Genres…';
   el('text', { x: 790, y: 160, fill: '#637089', 'font-size': 10, 'text-anchor': 'middle' }, svg).textContent = '(optional: DiskANN index)';
   arrow(ml, txt, 'title · genres · tags'); arrow(tm, txt, 'overview');
-  arrow(txt, ol, 'text'); arrow(ol, { x: db.x, y: db.y + 20, w: 0, h: 60 }, '768 floats');
+  arrow(txt, ol, 'text'); arrow(ol, { x: db.x, y: db.y + 20, w: 0, h: 60 }, `${data.dimensions} floats`);
 
   // Query-time row
   el('text', { x: 20, y: 214, fill: '#f6e05e', 'font-size': 11, 'font-family': 'monospace', 'letter-spacing': 1 }, svg).textContent = 'QUERY TIME';
-  const uq = box(230, 200, 170, 50, '“lonely robot…”', 'search_query:', '#f6e05e');
+  const uq = box(230, 200, 170, 50, '“lonely robot…”', 'user text', '#f6e05e');
   const res = box(920, 200, 160, 50, 'Top-10 results', 'ORDER BY distance', '#f6e05e');
   // query text → model (enters from below), model → DB (lower edge), DB → results
   path(`M${uq.x + uq.w} ${uq.y + 25} C${ol.x + 40} ${uq.y + 25} ${ol.x + 60} ${ol.y + ol.h + 30} ${ol.x + 60} ${ol.y + ol.h}`, 'query');
@@ -676,7 +677,7 @@ function ragDiagram() {
   const db = box(316, 36, 228, 84, 'SQL Server', 'Chunks', T);
   el('text', { x: 430, y: 104, fill: '#8b94a7', 'font-size': 10, 'text-anchor': 'middle', 'font-family': 'monospace' }, svg).textContent = 'Text · Embedding · Dept · ACL';
   arrow(docs, embedA, 'chunks');
-  arrow(embedA, db, 'vector(768)');
+  arrow(embedA, db, `vector(${data.dimensions})`);
 
   heading(16, 186, 'ONLINE · every question', Y);
   const user = box(16, 200, 120, 54, 'User asks', '"how do we…?"', Y);
