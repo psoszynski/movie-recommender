@@ -183,21 +183,33 @@ function vectorSpace() {
   });
   col.set(baseCol);
   const baseSize = size.slice();
+  const glow = new Float32Array(n); // per-point luminous-halo intensity, 0..1
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+  geo.setAttribute('aGlow', new THREE.BufferAttribute(glow, 1));
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
     uniforms: { uScale: { value: 1 } },
     vertexShader: `
-      attribute float aSize; attribute vec3 color; varying vec3 vColor; uniform float uScale;
-      void main() { vColor = color; vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        gl_PointSize = aSize * uScale * (300.0 / -mv.z); gl_Position = projectionMatrix * mv; }`,
+      attribute float aSize; attribute float aGlow; attribute vec3 color;
+      varying vec3 vColor; varying float vGlow; uniform float uScale;
+      void main() { vColor = color; vGlow = aGlow;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = aSize * uScale * (300.0 / -mv.z);
+        gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `
-      varying vec3 vColor;
-      void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard;
-        float a = smoothstep(0.5, 0.25, d); gl_FragColor = vec4(vColor, a * 0.9); }`,
+      varying vec3 vColor; varying float vGlow;
+      void main() {
+        float d = length(gl_PointCoord - 0.5);
+        if (d > 0.5) discard;
+        float core = smoothstep(0.5, 0.25, d);        // the point itself
+        float halo = smoothstep(0.5, 0.0, d) * vGlow; // soft luminous aura (matched points)
+        float a = core * 0.9 + halo * 0.35;
+        vec3 c = vColor * (1.0 + vGlow * 0.55);       // brightness boost
+        gl_FragColor = vec4(c, clamp(a, 0.0, 1.0));
+      }`,
   });
   const points = new THREE.Points(geo, mat);
   scene.add(points);
@@ -208,82 +220,208 @@ function vectorSpace() {
     new THREE.LineBasicMaterial({ color: 0x273043, transparent: true, opacity: 0.6 }));
   scene.add(box);
 
-  // Highlight lines (neighbours) and query marker
+  // Highlight lines (neighbours) and query marker. Lines use additive blending so
+  // they read as light against the dense point cloud; buffers are allocated once per
+  // connection set and then mutated in place (no per-frame allocation).
   const lineGeo = new THREE.BufferGeometry();
-  const lineMat = new THREE.LineBasicMaterial({ color: 0x4fd1c5, transparent: true, opacity: 0.85 });
+  const lineMat = new THREE.LineBasicMaterial({ color: 0x6fe3d6, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
   const lines = new THREE.LineSegments(lineGeo, lineMat);
+  lines.frustumCulled = false;
   scene.add(lines);
+  // Travelling pulses: a tiny Points cloud (2 per connection) running origin → match.
+  const PULSES_PER_LINE = 2;
+  const pulseGeo = new THREE.BufferGeometry();
+  const pulses = new THREE.Points(pulseGeo, new THREE.PointsMaterial({
+    color: 0xc9fbf2, size: 4.5, sizeAttenuation: false, transparent: true, opacity: 0.85,
+    blending: THREE.AdditiveBlending, depthWrite: false }));
+  pulses.frustumCulled = false; pulses.visible = false;
+  scene.add(pulses);
+  // Connection-set animation state (wall-clock timed, frame-rate independent).
+  let lineFrom = null, lineTo = null, lineCount = 0, lineGrowStart = 0;
+  const LINE_GROW_MS = 700, PULSE_PERIOD_MS = 1600;
+  const easeOut = (t) => 1 - (1 - t) * (1 - t);
   const marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.035), new THREE.MeshBasicMaterial({ color: 0xf6e05e }));
   marker.visible = false; scene.add(marker);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.035, 0.045, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
   ring.visible = false; scene.add(ring);
 
-  // Legend
+  // Legend (swatches kept as references so the colour toggle can neutralise them)
+  const NEUTRAL_CSS = '#eef3ff'; // luminous white used when genre colours are hidden
   const legend = $('#genre-legend');
+  const legendSwatches = [];
   Object.entries(genreCount).sort((a, b) => b[1] - a[1]).slice(0, 12).forEach(([g, c]) => {
     const d = document.createElement('div');
-    d.innerHTML = `<i style="background:${GENRE_COLORS[g] ?? '#718096'}"></i>${g || 'none'} <span class="muted">${c}</span>`;
+    d.innerHTML = `<i data-color="${GENRE_COLORS[g] ?? '#718096'}"></i>${g || 'none'} <span class="muted">${c}</span>`;
+    const sw = d.querySelector('i');
+    sw.style.background = sw.dataset.color;
+    legendSwatches.push(sw);
     legend.appendChild(d);
   });
+
+  // Genre-colour crossfade state. colorMix: 1 = genre colours, 0 = neutral white.
+  // Animated on wall-clock time (not per-frame increments) so the 800 ms fade is
+  // frame-rate independent; positions, camera and PCA data are never touched here.
+  const tmpC = new THREE.Color(NEUTRAL_CSS);
+  const NEUTRAL = [tmpC.r, tmpC.g, tmpC.b];
+  const COLOR_ANIM_MS = 800;
+  let colorMix = 1, colorMixFrom = 1, colorMixTarget = 1, colorMixStart = 0;
 
   // Interaction state
   let hovered = -1, pinned = -1, activeQuery = -1;
   let searchHits = new Set();
+  let focusIdx = -1;        // point highlighted because a results row is hovered
+  let returnToQuery = -1;   // query to offer "back to results" after pinning from the panel
+  let panelChips = [];      // genre chips in the results panel (neutralised with the colour toggle)
   const raycaster = new THREE.Raycaster();
   raycaster.params.Points.threshold = 0.03;
   const mouse = new THREE.Vector2(2, 2);
 
-  const setLines = (from, toIdx) => {
-    const arr = new Float32Array(toIdx.length * 6);
-    toIdx.forEach((j, k) => { arr.set(from, k * 6); arr.set(movies[j].p, k * 6 + 3); });
-    lineGeo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+  // Write the segment buffer for growth parameter t (0 = at origin, 1 = full reach).
+  // Mutates the existing attribute array — called per frame only while growing.
+  const updateLines = (t) => {
+    const attr = lineGeo.attributes.position;
+    if (!attr || !lineFrom) return;
+    const arr = attr.array, e = easeOut(Math.max(0, Math.min(1, t)));
+    for (let k = 0; k < lineCount; k++) {
+      arr[k * 6] = lineFrom[0]; arr[k * 6 + 1] = lineFrom[1]; arr[k * 6 + 2] = lineFrom[2];
+      arr[k * 6 + 3] = lineFrom[0] + (lineTo[k * 3] - lineFrom[0]) * e;
+      arr[k * 6 + 4] = lineFrom[1] + (lineTo[k * 3 + 1] - lineFrom[1]) * e;
+      arr[k * 6 + 5] = lineFrom[2] + (lineTo[k * 3 + 2] - lineFrom[2]) * e;
+    }
+    attr.needsUpdate = true;
     lineGeo.computeBoundingSphere();
   };
-  const recolor = () => {
+  // Pulses travel origin → match on a loop; staggered per connection so they twinkle.
+  const updatePulses = (now) => {
+    const attr = pulseGeo.attributes.position;
+    if (!attr || !lineFrom) return;
+    const arr = attr.array;
+    for (let k = 0; k < lineCount; k++)
+      for (let p = 0; p < PULSES_PER_LINE; p++) {
+        const idx = (k * PULSES_PER_LINE + p) * 3;
+        const t = (now / PULSE_PERIOD_MS + p / PULSES_PER_LINE + k * 0.13) % 1;
+        arr[idx] = lineFrom[0] + (lineTo[k * 3] - lineFrom[0]) * t;
+        arr[idx + 1] = lineFrom[1] + (lineTo[k * 3 + 1] - lineFrom[1]) * t;
+        arr[idx + 2] = lineFrom[2] + (lineTo[k * 3 + 2] - lineFrom[2]) * t;
+      }
+    attr.needsUpdate = true;
+  };
+  const setLines = (from, toIdx) => {
+    lineCount = toIdx.length;
+    lineFrom = new Float32Array(from);
+    lineTo = new Float32Array(lineCount * 3);
+    toIdx.forEach((j, k) => lineTo.set(movies[j].p, k * 3));
+    lineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(lineCount * 6), 3));
+    const pulseCount = reduceMotion ? 0 : lineCount * PULSES_PER_LINE;
+    pulseGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pulseCount * 3), 3));
+    pulses.visible = false; // appears once the grow animation finishes
+    lineGrowStart = performance.now();
+    if (reduceMotion) updateLines(1); else updateLines(0);
+  };
+  const clearConnections = () => {
+    lineFrom = null; lineTo = null; lineCount = 0;
+    lineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3));
+    pulses.visible = false;
+  };
+  // Highlight bookkeeping: which points are "matched" (search hits, pinned movie +
+  // its neighbours, active query's top-8) and whether unrelated points should dim.
+  // Rebuilt only on state changes — never per frame.
+  const highlightSet = new Set();
+  let dimActive = false;
+  const refreshHighlights = () => {
+    highlightSet.clear();
     const searching = searchHits.size > 0;
-    const dim = searching || ($('#opt-dim').checked && (pinned >= 0 || activeQuery >= 0));
-    const hi = new Set(searchHits);
-    if (pinned >= 0) { hi.add(pinned); movies[pinned].nn.forEach((j) => hi.add(j)); }
-    if (activeQuery >= 0) data.queries[activeQuery].top.forEach((t) => hi.add(t.i));
+    dimActive = searching || ($('#opt-dim').checked && (pinned >= 0 || activeQuery >= 0));
+    searchHits.forEach((i) => highlightSet.add(i));
+    if (pinned >= 0) { highlightSet.add(pinned); movies[pinned].nn.forEach((j) => highlightSet.add(j)); }
+    if (activeQuery >= 0) data.queries[activeQuery].top.forEach((t) => highlightSet.add(t.i));
+  };
+  // Writes the color/size buffers in place (no allocation). colour = mix(neutral,
+  // genre, colorMix) × dim factor, so the toggle crossfades without moving anything.
+  const applyPointColors = () => {
     for (let i = 0; i < n; i++) {
-      const f = dim && !hi.has(i) ? 0.18 : 1;
-      col[i * 3] = baseCol[i * 3] * f; col[i * 3 + 1] = baseCol[i * 3 + 1] * f; col[i * 3 + 2] = baseCol[i * 3 + 2] * f;
-      size[i] = searching && searchHits.has(i) ? baseSize[i] * 2.5 : baseSize[i];
+      const i3 = i * 3;
+      const hl = highlightSet.has(i);
+      // Unrelated points are dimmed hard (hue kept, so context remains) while matched
+      // points get a size boost + halo, staying legible inside dense regions.
+      const f = dimActive && !hl ? 0.09 : 1;
+      col[i3] = (NEUTRAL[0] + (baseCol[i3] - NEUTRAL[0]) * colorMix) * f;
+      col[i3 + 1] = (NEUTRAL[1] + (baseCol[i3 + 1] - NEUTRAL[1]) * colorMix) * f;
+      col[i3 + 2] = (NEUTRAL[2] + (baseCol[i3 + 2] - NEUTRAL[2]) * colorMix) * f;
+      const foc = i === focusIdx; // hovered results row → glow its 3-D point
+      size[i] = hl ? baseSize[i] * 2.0 : (foc ? baseSize[i] * 1.6 : baseSize[i]);
+      glow[i] = hl ? 1 : (foc ? 0.9 : (i === hovered ? 0.45 : 0));
     }
     geo.attributes.color.needsUpdate = true;
     geo.attributes.aSize.needsUpdate = true;
+    geo.attributes.aGlow.needsUpdate = true;
   };
-  const pin = (i) => {
-    pinned = i; activeQuery = -1;
-    document.querySelectorAll('#query-list button').forEach((b) => b.classList.remove('active'));
+  const recolor = () => { refreshHighlights(); applyPointColors(); };
+  // Results-panel genre chips follow the colour toggle (names always stay as text).
+  const syncPanelChips = () => panelChips.forEach((c) => { c.style.background = colorMixTarget ? c.dataset.color : NEUTRAL_CSS; });
+  const pin = (i, fromQuery = -1) => {
+    pinned = i; returnToQuery = fromQuery;
+    if (fromQuery < 0) {
+      activeQuery = -1;
+      document.querySelectorAll('#query-list button').forEach((b) => b.classList.remove('active'));
+    }
     marker.visible = false;
-    if (i < 0) { lineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3)); $('#pinned-block').hidden = true; recolor(); return; }
+    $('#results-block').hidden = true;
+    if (i < 0) { clearConnections(); ring.visible = false; $('#pinned-block').hidden = true; recolor(); return; }
     const m = movies[i];
     setLines(m.p, m.nn);
     ring.position.set(...m.p); ring.visible = true; ring.lookAt(camera.position);
     $('#pinned-block').hidden = false;
-    $('#pinned').innerHTML = `<b>${escapeHtml(m.t)} (${m.y})</b><span class="muted small">${m.g.replaceAll('|', ' · ')}</span>
+    $('#pinned').innerHTML = `<b>${escapeHtml(m.t)}${m.y ? ` (${m.y})` : ''}</b><span class="muted small">${m.g.replaceAll('|', ' · ')}</span>
       <p class="muted small" style="margin:.3rem 0">Nearest in ${data.dimensions}-D:</p>
       <ol>${m.nn.map((j) => `<li>${escapeHtml(movies[j].t)} <span class="muted">(${movies[j].y})</span></li>`).join('')}</ol>
-      <button class="btn" style="margin-top:.6rem;padding:.35rem .7rem;font-size:.8rem" id="unpin">clear</button>`;
+      <div class="pin-btns">
+        <button class="btn" id="unpin">clear</button>
+        ${fromQuery >= 0 ? '<button class="btn ghost" id="backq">← back to results</button>' : ''}
+      </div>`;
     $('#unpin').onclick = () => pin(-1);
+    if (fromQuery >= 0) $('#backq').onclick = () => runQuery(fromQuery);
     recolor();
   };
   const runQuery = (qi) => {
-    pinned = -1; ring.visible = false; $('#pinned-block').hidden = true;
+    pinned = -1; returnToQuery = -1; ring.visible = false; $('#pinned-block').hidden = true;
     activeQuery = qi;
     document.querySelectorAll('#query-list button').forEach((b, k) => b.classList.toggle('active', k === qi));
     const q = data.queries[qi];
     marker.position.set(...q.pos); marker.visible = true;
     setLines(q.pos, q.top.map((t) => t.i));
-    $('#pinned-block').hidden = false;
-    $('#pinned').innerHTML = `<b style="color:#f6e05e">“${escapeHtml(q.text)}”</b>
-      <p class="muted small" style="margin:.3rem 0">Top 8 by cosine distance:</p>
-      <ol>${q.top.map((t) => `<li>${escapeHtml(movies[t.i].t)} <span class="d">${t.dist.toFixed(3)}</span></li>`).join('')}</ol>
-      <button class="btn" style="margin-top:.6rem;padding:.35rem .7rem;font-size:.8rem" id="unpin">clear</button>`;
-    $('#unpin').onclick = () => pin(-1);
+    // Ranked results panel. Similarities come from the exported *full-dimensional*
+    // (1998-d) cosine search: similarity = 1 − distance. A similarity score, not a
+    // probability — it is not bounded by any event semantics and can be negative.
+    $('#results-block').hidden = false;
+    $('#results-sub').textContent = `“${q.text}”`;
+    const list = $('#results-list');
+    list.innerHTML = '';
+    panelChips = [];
+    q.top.forEach((t, k) => {
+      const m = movies[t.i];
+      const sim = 1 - t.dist;
+      const g = m.g.split('|')[0] ?? '';
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.innerHTML = `
+        <div class="r-head">
+          <span class="rank">${k + 1}</span>
+          <span class="title">${escapeHtml(m.t)}${m.y ? ` <span class="muted">(${m.y})</span>` : ''}</span>
+          <span class="sim" title="cosine similarity = 1 − cosine distance">${sim.toFixed(4)}</span>
+        </div>
+        <div class="r-genres"><i class="gchip" data-color="${GENRE_COLORS[g] ?? '#718096'}"></i>${m.g.replaceAll('|', ' · ')}</div>
+        <div class="bar"><i style="width:${(sim * 100).toFixed(1)}%"></i></div>`;
+      row.addEventListener('mouseenter', () => { focusIdx = t.i; applyPointColors(); });
+      row.addEventListener('mouseleave', () => { focusIdx = -1; applyPointColors(); });
+      row.addEventListener('click', () => pin(t.i, qi));
+      list.appendChild(row);
+      panelChips.push(row.querySelector('.gchip'));
+    });
+    syncPanelChips();
     recolor();
   };
+  $('#results-close').addEventListener('click', () => pin(-1));
 
   const ql = $('#query-list');
   data.queries.forEach((q, i) => {
@@ -292,6 +430,14 @@ function vectorSpace() {
   });
   $('#opt-spin').addEventListener('change', (e) => (controls.autoRotate = e.target.checked));
   $('#opt-dim').addEventListener('change', recolor);
+  $('#opt-colors').addEventListener('change', (e) => {
+    const on = e.target.checked;
+    // Crossfade from wherever we currently are, so mid-animation flips stay smooth.
+    colorMixFrom = colorMix; colorMixTarget = on ? 1 : 0; colorMixStart = performance.now();
+    if (reduceMotion) { colorMix = colorMixTarget; applyPointColors(); }
+    legendSwatches.forEach((sw) => { sw.style.background = on ? sw.dataset.color : NEUTRAL_CSS; });
+    syncPanelChips();
+  });
 
   // Title search: highlights matches (dims the rest) and lists the best ones.
   const norm = (s) => s.normalize('NFD').replace(/\p{M}/g, '').toLowerCase();
@@ -360,6 +506,20 @@ function vectorSpace() {
   $('#space-loading').remove();
 
   const render = () => {
+    // Genre-colour crossfade: wall-clock timed (frame-rate independent), ~800 ms.
+    if (colorMix !== colorMixTarget) {
+      const t = Math.min(1, (performance.now() - colorMixStart) / COLOR_ANIM_MS);
+      colorMix = colorMixFrom + (colorMixTarget - colorMixFrom) * (t * t * (3 - 2 * t)); // smoothstep
+      applyPointColors();
+      if (t >= 1) colorMix = colorMixTarget;
+    }
+    // Connection grow-then-pulse animation (wall-clock timed).
+    if (lineFrom && !reduceMotion) {
+      const now = performance.now();
+      const t = Math.min(1, (now - lineGrowStart) / LINE_GROW_MS);
+      updateLines(t);
+      if (t >= 1) { if (!pulses.visible) pulses.visible = true; updatePulses(now); }
+    }
     controls.update();
     raycaster.setFromCamera(mouse, camera);
     const hit = raycaster.intersectObject(points)[0];
@@ -369,7 +529,8 @@ function vectorSpace() {
       if (idx >= 0) {
         const m = movies[idx];
         tooltip.hidden = false;
-        tooltip.innerHTML = `<b>${escapeHtml(m.t)} (${m.y})</b><span class="g">${m.ty === 'tv' ? 'TV series · ' : ''}${m.g.replaceAll('|', ' · ')}</span>
+        // Genre names stay available as text; only the colour indicator is hidden.
+        tooltip.innerHTML = `<b>${escapeHtml(m.t)} (${m.y})</b><span class="g${colorMixTarget ? '' : ' off'}">${m.ty === 'tv' ? 'TV series · ' : ''}${m.g.replaceAll('|', ' · ')}</span>
           <div class="muted">★ ${m.r ?? '–'} · ${fmt(m.n)} ${m.s === 'tmdb' ? 'TMDB votes' : 'ratings'}</div>${m.o ? `<div class="muted small">${escapeHtml(m.o)}…</div>` : ''}`;
         host.style.cursor = 'pointer';
       } else { tooltip.hidden = true; host.style.cursor = ''; }

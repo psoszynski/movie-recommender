@@ -45,6 +45,7 @@ builder.Services.AddScoped<EnrichService>();
 builder.Services.AddScoped<EmbedService>();
 builder.Services.AddScoped<RecommendationService>();
 builder.Services.AddScoped<VizExportService>();
+builder.Services.AddScoped<GenreDiscoveryService>();
 
 using var host = builder.Build();
 using var scope = host.Services.CreateScope();
@@ -167,6 +168,15 @@ try
                 ct);
             break;
 
+        case "experiment-embed":
+            // Phase 4 genre-discovery experiment: content-only (title + overview)
+            // embeddings cached under experiments/genre-discovery/ — never touches SQL Server.
+            await sp.GetRequiredService<GenreDiscoveryService>().RunAsync(
+                pilot: flags.ContainsKey("pilot"),
+                batchSize: IntFlag("batch") ?? 32,
+                ct);
+            break;
+
         case "reset":
         {
             var db = sp.GetRequiredService<MovieDbContext>();
@@ -278,6 +288,10 @@ static int Usage(string? error)
           reset                         drop and recreate the database
           export-viz [path] [--min-ratings N]
                                         export PCA-projected vectors for the docs/ explainer page
+          experiment-embed --pilot [--batch N]
+                                        genre-discovery experiment: content-only embeddings
+                                        (title + overview) cached under experiments/ — read-only
+                                        on the database; --pilot runs the 200-movie pilot first
 
         Queries (all accept --type movie|tv --genre X --min-rating 3.5 --min-ratings 20 --after 1990 --before 2010 --top 10):
           search   <free text>          e.g. search "a lonely robot finds love" --after 2000

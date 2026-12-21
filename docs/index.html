@@ -165,12 +165,24 @@ builder.Services.AddSingleton&lt;IEmbeddingGenerator&lt;string, Embedding&lt;flo
            The yellow marker sits at the centre of those 8: a raw query vector lies off to the side of the
            movie vectors, and a 3-D projection would exaggerate that gap.</p>
       </div>
+      <div class="side-block" id="results-block" hidden>
+        <div class="results-head">
+          <label>Query results</label>
+          <button class="x" id="results-close" title="close results">✕</button>
+        </div>
+        <div class="muted small" id="results-sub"></div>
+        <div class="results" id="results-list"></div>
+        <p class="muted small">Cosine similarity = 1 − cosine distance, measured on the full
+           1998-d vectors — not on the 3-D picture.</p>
+      </div>
       <div class="side-block" id="pinned-block" hidden>
         <label>Pinned</label>
         <div class="pinned" id="pinned"></div>
       </div>
       <div class="side-block">
         <label>Colour = first genre</label>
+        <label class="check"><input type="checkbox" id="opt-colors" checked> Show genre colours</label>
+        <p class="muted small" id="color-hint">Uncheck to see the raw distribution of the point cloud before its genre labels are revealed.</p>
         <div class="legend" id="genre-legend"></div>
       </div>
       <div class="side-block">
