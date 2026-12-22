@@ -1,0 +1,1467 @@
+{
+  "cross": {
+    "sil3D_of_P3D": 0.4589,
+    "silFull_of_P3D": 0.0404,
+    "sil3D_of_PFull": 0.2673,
+    "silFull_of_PFull": 0.0266,
+    "ari_P3D_PFull": 0.4891
+  },
+  "nnStats": {
+    "intraFracFull_PFull": 0.8186,
+    "intraFracFull_P3D": 0.9217,
+    "intraFrac3D_P3D": 0.993,
+    "intraFrac3D_PFull": 0.7866,
+    "nullMean": 0.5635,
+    "nullMin": 0.5563,
+    "nullMax": 0.5704
+  },
+  "attrsP3": {
+    "partition": "pca3-k2",
+    "sizes": [
+      1805,
+      671
+    ],
+    "sourceTable": [
+      1122,
+      683,
+      660,
+      11
+    ],
+    "sourcePhi": -0.3582,
+    "typeTable": [
+      1451,
+      354,
+      661,
+      10
+    ],
+    "typePhi": -0.2275,
+    "cluster0": {
+      "yearMean": 2004.8,
+      "yearMedian": 2008,
+      "decadeFractions": {
+        "1990": 0.1507,
+        "1960": 0.026,
+        "1980": 0.0931,
+        "1970": 0.0449,
+        "1950": 0.0044,
+        "2000": 0.2194,
+        "1940": 0.0028,
+        "1930": 0.0022,
+        "1920": 0.0017,
+        "1900": 0.0006,
+        "1910": 0.0006,
+        "2010": 0.2155,
+        "2020": 0.2382
+      },
+      "overviewLenMean": 275.9,
+      "overviewLenMedian": 245,
+      "overviewLenP25P75": [
+        164,
+        360
+      ],
+      "ratingCountMedianMovielens": 3,
+      "ratingCountMedianTmdb": 319,
+      "avgRatingMean": 3.221,
+      "multiGenreFraction": 0.9729,
+      "topSecondaryGenres": [
+        {
+          "genre": "Film-Noir",
+          "count": 5,
+          "fracInCluster": 0.0028,
+          "lift": 1.372
+        },
+        {
+          "genre": "TV Movie",
+          "count": 5,
+          "fracInCluster": 0.0028,
+          "lift": 1.372
+        },
+        {
+          "genre": "Reality",
+          "count": 1,
+          "fracInCluster": 0.0006,
+          "lift": 1.372
+        },
+        {
+          "genre": "History",
+          "count": 6,
+          "fracInCluster": 0.0033,
+          "lift": 1.372
+        },
+        {
+          "genre": "Family",
+          "count": 36,
+          "fracInCluster": 0.0199,
+          "lift": 1.335
+        },
+        {
+          "genre": "Animation",
+          "count": 222,
+          "fracInCluster": 0.123,
+          "lift": 1.213
+        }
+      ]
+    },
+    "cluster1": {
+      "yearMean": 1999.7,
+      "yearMedian": 2004,
+      "decadeFractions": {
+        "1990": 0.1851,
+        "1980": 0.1179,
+        "1950": 0.0104,
+        "1930": 0.006,
+        "1970": 0.0463,
+        "1940": 0.0045,
+        "1960": 0.0239,
+        "2000": 0.3075,
+        "2010": 0.2955,
+        "2020": 0.003
+      },
+      "overviewLenMean": 508.4,
+      "overviewLenMedian": 498,
+      "overviewLenP25P75": [
+        390,
+        614
+      ],
+      "ratingCountMedianMovielens": 13,
+      "ratingCountMedianTmdb": 172,
+      "avgRatingMean": 3.194,
+      "multiGenreFraction": 0.9762,
+      "topSecondaryGenres": [
+        {
+          "genre": "IMAX",
+          "count": 61,
+          "fracInCluster": 0.0909,
+          "lift": 2.42
+        },
+        {
+          "genre": "Romance",
+          "count": 42,
+          "fracInCluster": 0.0626,
+          "lift": 1.598
+        },
+        {
+          "genre": "Musical",
+          "count": 2,
+          "fracInCluster": 0.003,
+          "lift": 1.476
+        },
+        {
+          "genre": "Documentary",
+          "count": 2,
+          "fracInCluster": 0.003,
+          "lift": 1.476
+        },
+        {
+          "genre": "War",
+          "count": 58,
+          "fracInCluster": 0.0864,
+          "lift": 1.427
+        },
+        {
+          "genre": "Western",
+          "count": 18,
+          "fracInCluster": 0.0268,
+          "lift": 1.356
+        }
+      ]
+    }
+  },
+  "attrsF": {
+    "partition": "full1998-k2",
+    "sizes": [
+      1681,
+      795
+    ],
+    "sourceTable": [
+      1069,
+      612,
+      713,
+      82
+    ],
+    "sourcePhi": -0.2712,
+    "typeTable": [
+      1367,
+      314,
+      745,
+      50
+    ],
+    "typePhi": -0.1634,
+    "cluster0": {
+      "yearMean": 2004.1,
+      "yearMedian": 2007,
+      "decadeFractions": {
+        "1990": 0.1594,
+        "1960": 0.0262,
+        "1980": 0.1112,
+        "1970": 0.0458,
+        "1950": 0.0042,
+        "2000": 0.2088,
+        "1940": 0.003,
+        "1930": 0.0024,
+        "1920": 0.0012,
+        "1900": 0.0006,
+        "1910": 0.0006,
+        "2010": 0.204,
+        "2020": 0.2326
+      },
+      "overviewLenMean": 288.5,
+      "overviewLenMedian": 255,
+      "overviewLenP25P75": [
+        169,
+        376
+      ],
+      "ratingCountMedianMovielens": 3,
+      "ratingCountMedianTmdb": 300.5,
+      "avgRatingMean": 3.204,
+      "multiGenreFraction": 0.9685,
+      "topSecondaryGenres": [
+        {
+          "genre": "Film-Noir",
+          "count": 5,
+          "fracInCluster": 0.003,
+          "lift": 1.473
+        },
+        {
+          "genre": "TV Movie",
+          "count": 5,
+          "fracInCluster": 0.003,
+          "lift": 1.473
+        },
+        {
+          "genre": "Reality",
+          "count": 1,
+          "fracInCluster": 0.0006,
+          "lift": 1.473
+        },
+        {
+          "genre": "Crime",
+          "count": 476,
+          "fracInCluster": 0.2832,
+          "lift": 1.198
+        },
+        {
+          "genre": "Animation",
+          "count": 199,
+          "fracInCluster": 0.1184,
+          "lift": 1.168
+        },
+        {
+          "genre": "Family",
+          "count": 28,
+          "fracInCluster": 0.0167,
+          "lift": 1.115
+        }
+      ]
+    },
+    "cluster1": {
+      "yearMean": 2002,
+      "yearMedian": 2006,
+      "decadeFractions": {
+        "1990": 0.1612,
+        "1980": 0.0756,
+        "1950": 0.0101,
+        "1930": 0.005,
+        "1970": 0.0441,
+        "1940": 0.0038,
+        "1960": 0.0239,
+        "2000": 0.3161,
+        "1920": 0.0013,
+        "2010": 0.3073,
+        "2020": 0.0516
+      },
+      "overviewLenMean": 445.6,
+      "overviewLenMedian": 431,
+      "overviewLenP25P75": [
+        295,
+        586
+      ],
+      "ratingCountMedianMovielens": 12,
+      "ratingCountMedianTmdb": 520.5,
+      "avgRatingMean": 3.235,
+      "multiGenreFraction": 0.9849,
+      "topSecondaryGenres": [
+        {
+          "genre": "IMAX",
+          "count": 70,
+          "fracInCluster": 0.0881,
+          "lift": 2.344
+        },
+        {
+          "genre": "War",
+          "count": 84,
+          "fracInCluster": 0.1057,
+          "lift": 1.744
+        },
+        {
+          "genre": "Sci-Fi",
+          "count": 339,
+          "fracInCluster": 0.4264,
+          "lift": 1.619
+        },
+        {
+          "genre": "Romance",
+          "count": 44,
+          "fracInCluster": 0.0553,
+          "lift": 1.413
+        },
+        {
+          "genre": "Horror",
+          "count": 66,
+          "fracInCluster": 0.083,
+          "lift": 1.253
+        },
+        {
+          "genre": "Musical",
+          "count": 2,
+          "fracInCluster": 0.0025,
+          "lift": 1.246
+        }
+      ]
+    }
+  },
+  "genreComp": [
+    {
+      "genre": "Comedy",
+      "n": 3746,
+      "sourceFracFullK2": [
+        0.657,
+        0.88
+      ],
+      "typeFracFullK2": [
+        0.762,
+        0.925
+      ],
+      "sourceFrac3DK2": [
+        0.962,
+        0.664
+      ],
+      "typeFrac3DK2": [
+        0.968,
+        0.771
+      ]
+    },
+    {
+      "genre": "Drama",
+      "n": 3729,
+      "sourceFracFullK2": [
+        0.471,
+        0.9
+      ],
+      "typeFracFullK2": [
+        0.58,
+        0.932
+      ],
+      "sourceFrac3DK2": [
+        0.484,
+        0.971
+      ],
+      "typeFrac3DK2": [
+        0.594,
+        0.976
+      ]
+    },
+    {
+      "genre": "Action",
+      "n": 2476,
+      "sourceFracFullK2": [
+        0.636,
+        0.897
+      ],
+      "typeFracFullK2": [
+        0.813,
+        0.937
+      ],
+      "sourceFrac3DK2": [
+        0.622,
+        0.984
+      ],
+      "typeFrac3DK2": [
+        0.804,
+        0.985
+      ]
+    },
+    {
+      "genre": "Animation",
+      "n": 1330,
+      "sourceFracFullK2": [
+        0.336,
+        0.138
+      ],
+      "typeFracFullK2": [
+        0.423,
+        0.234
+      ],
+      "sourceFrac3DK2": [
+        0.768,
+        0.167
+      ],
+      "typeFrac3DK2": [
+        0.795,
+        0.266
+      ]
+    },
+    {
+      "genre": "Crime",
+      "n": 901,
+      "sourceFracFullK2": [
+        0.463,
+        0.778
+      ],
+      "typeFracFullK2": [
+        0.575,
+        0.809
+      ],
+      "sourceFrac3DK2": [
+        0.472,
+        0.979
+      ],
+      "typeFrac3DK2": [
+        0.576,
+        0.979
+      ]
+    },
+    {
+      "genre": "Horror",
+      "n": 739,
+      "sourceFracFullK2": [
+        0.856,
+        0.547
+      ],
+      "typeFracFullK2": [
+        1,
+        1
+      ],
+      "sourceFrac3DK2": [
+        1,
+        0.548
+      ],
+      "typeFrac3DK2": [
+        1,
+        1
+      ]
+    },
+    {
+      "genre": "Adventure",
+      "n": 686,
+      "sourceFracFullK2": [
+        0.884,
+        0.986
+      ],
+      "typeFracFullK2": [
+        1,
+        1
+      ],
+      "sourceFrac3DK2": [
+        1,
+        0.874
+      ],
+      "typeFrac3DK2": [
+        1,
+        1
+      ]
+    },
+    {
+      "genre": "Documentary",
+      "n": 552,
+      "sourceFracFullK2": [
+        0.713,
+        0.552
+      ],
+      "typeFracFullK2": [
+        0.813,
+        0.652
+      ],
+      "sourceFrac3DK2": [
+        0.672,
+        0.579
+      ],
+      "typeFrac3DK2": [
+        0.765,
+        0.7
+      ]
+    },
+    {
+      "genre": "Sci-Fi",
+      "n": 486,
+      "sourceFracFullK2": [
+        0.171,
+        0.036
+      ],
+      "typeFracFullK2": [
+        0.368,
+        0.152
+      ],
+      "sourceFrac3DK2": [
+        0.06,
+        0.159
+      ],
+      "typeFrac3DK2": [
+        0.247,
+        0.319
+      ]
+    }
+  ],
+  "templates": {
+    "isA_intro": {
+      "cluster0": 0.1065,
+      "cluster0Hits": 179,
+      "cluster1": 0.6767,
+      "cluster1Hits": 538
+    },
+    "isA_year_film": {
+      "cluster0": 0.0601,
+      "cluster0Hits": 101,
+      "cluster1": 0.6516,
+      "cluster1Hits": 518
+    },
+    "teaser_opening": {
+      "cluster0": 0.3664,
+      "cluster0Hits": 616,
+      "cluster1": 0.1623,
+      "cluster1Hits": 129
+    },
+    "directedBy": {
+      "cluster0": 0.0583,
+      "cluster0Hits": 98,
+      "cluster1": 0.6226,
+      "cluster1Hits": 495
+    },
+    "stars": {
+      "cluster0": 0.0357,
+      "cluster0Hits": 60,
+      "cluster1": 0.405,
+      "cluster1Hits": 322
+    },
+    "voiceCast": {
+      "cluster0": 0.0018,
+      "cluster0Hits": 3,
+      "cluster1": 0.0138,
+      "cluster1Hits": 11
+    },
+    "bigrams": {
+      "sizes": [
+        1681,
+        795
+      ],
+      "rows": [
+        {
+          "opening": "when a",
+          "c0": 44,
+          "c1": 3,
+          "liftC0": 6.94,
+          "liftC1": 0.14
+        },
+        {
+          "opening": "in the",
+          "c0": 22,
+          "c1": 16,
+          "liftC0": 0.65,
+          "liftC1": 1.54
+        },
+        {
+          "opening": "a young",
+          "c0": 18,
+          "c1": 4,
+          "liftC0": 2.13,
+          "liftC1": 0.47
+        },
+        {
+          "opening": "the story",
+          "c0": 13,
+          "c1": 7,
+          "liftC0": 0.88,
+          "liftC1": 1.14
+        },
+        {
+          "opening": "after a",
+          "c0": 15,
+          "c1": 4,
+          "liftC0": 1.77,
+          "liftC1": 0.56
+        },
+        {
+          "opening": "in a",
+          "c0": 13,
+          "c1": 6,
+          "liftC0": 1.02,
+          "liftC1": 0.98
+        },
+        {
+          "opening": "a group",
+          "c0": 11,
+          "c1": 4,
+          "liftC0": 1.3,
+          "liftC1": 0.77
+        },
+        {
+          "opening": "after the",
+          "c0": 10,
+          "c1": 4,
+          "liftC0": 1.18,
+          "liftC1": 0.85
+        },
+        {
+          "opening": "when the",
+          "c0": 14,
+          "c1": 0,
+          "liftC0": null,
+          "liftC1": 0
+        },
+        {
+          "opening": "when an",
+          "c0": 9,
+          "c1": 4,
+          "liftC0": 1.06,
+          "liftC1": 0.94
+        },
+        {
+          "opening": "set in",
+          "c0": 7,
+          "c1": 5,
+          "liftC0": 0.66,
+          "liftC1": 1.51
+        },
+        {
+          "opening": "the adventures",
+          "c0": 7,
+          "c1": 4,
+          "liftC0": 0.83,
+          "liftC1": 1.21
+        },
+        {
+          "opening": "a former",
+          "c0": 9,
+          "c1": 1,
+          "liftC0": 4.26,
+          "liftC1": 0.23
+        },
+        {
+          "opening": "a man",
+          "c0": 9,
+          "c1": 1,
+          "liftC0": 4.26,
+          "liftC1": 0.23
+        },
+        {
+          "opening": "in this",
+          "c0": 9,
+          "c1": 0,
+          "liftC0": null,
+          "liftC1": 0
+        },
+        {
+          "opening": "based on",
+          "c0": 3,
+          "c1": 6,
+          "liftC0": 0.24,
+          "liftC1": 4.23
+        },
+        {
+          "opening": "the last",
+          "c0": 2,
+          "c1": 6,
+          "liftC0": 0.16,
+          "liftC1": 6.34
+        },
+        {
+          "opening": "star trek",
+          "c0": 0,
+          "c1": 8,
+          "liftC0": 0,
+          "liftC1": null
+        },
+        {
+          "opening": "when his",
+          "c0": 6,
+          "c1": 1,
+          "liftC0": 2.84,
+          "liftC1": 0.35
+        },
+        {
+          "opening": "an ex",
+          "c0": 7,
+          "c1": 0,
+          "liftC0": null,
+          "liftC1": 0
+        },
+        {
+          "opening": "during a",
+          "c0": 5,
+          "c1": 2,
+          "liftC0": 1.18,
+          "liftC1": 0.85
+        },
+        {
+          "opening": "as the",
+          "c0": 7,
+          "c1": 0,
+          "liftC0": null,
+          "liftC1": 0
+        },
+        {
+          "opening": "after his",
+          "c0": 7,
+          "c1": 0,
+          "liftC0": null,
+          "liftC1": 0
+        },
+        {
+          "opening": "during the",
+          "c0": 6,
+          "c1": 1,
+          "liftC0": 2.84,
+          "liftC1": 0.35
+        }
+      ]
+    },
+    "trigrams": {
+      "sizes": [
+        1681,
+        795
+      ],
+      "rows": [
+        {
+          "opening": "a group of",
+          "c0": 11,
+          "c1": 4,
+          "liftC0": 1.3,
+          "liftC1": 0.77
+        },
+        {
+          "opening": "the story of",
+          "c0": 8,
+          "c1": 6,
+          "liftC0": 0.63,
+          "liftC1": 1.59
+        },
+        {
+          "opening": "the adventures of",
+          "c0": 7,
+          "c1": 4,
+          "liftC0": 0.83,
+          "liftC1": 1.21
+        },
+        {
+          "opening": "based on the",
+          "c0": 2,
+          "c1": 5,
+          "liftC0": 0.19,
+          "liftC1": 5.29
+        },
+        {
+          "opening": "in order to",
+          "c0": 4,
+          "c1": 1,
+          "liftC0": 1.89,
+          "liftC1": 0.53
+        },
+        {
+          "opening": "in the year",
+          "c0": 2,
+          "c1": 3,
+          "liftC0": 0.32,
+          "liftC1": 3.17
+        },
+        {
+          "opening": "teenage mutant ninja",
+          "c0": 3,
+          "c1": 1,
+          "liftC0": 1.42,
+          "liftC1": 0.7
+        },
+        {
+          "opening": "a band of",
+          "c0": 3,
+          "c1": 1,
+          "liftC0": 1.42,
+          "liftC1": 0.7
+        },
+        {
+          "opening": "set in a",
+          "c0": 3,
+          "c1": 1,
+          "liftC0": 1.42,
+          "liftC1": 0.7
+        },
+        {
+          "opening": "a team of",
+          "c0": 2,
+          "c1": 2,
+          "liftC0": 0.47,
+          "liftC1": 2.11
+        },
+        {
+          "opening": "in a world",
+          "c0": 4,
+          "c1": 0,
+          "liftC0": null,
+          "liftC1": 0
+        },
+        {
+          "opening": "in a post",
+          "c0": 3,
+          "c1": 0,
+          "liftC0": null,
+          "liftC1": 0
+        },
+        {
+          "opening": "after his wife",
+          "c0": 3,
+          "c1": 0,
+          "liftC0": null,
+          "liftC1": 0
+        },
+        {
+          "opening": "the year is",
+          "c0": 2,
+          "c1": 1,
+          "liftC0": 0.95,
+          "liftC1": 1.06
+        },
+        {
+          "opening": "a young man",
+          "c0": 1,
+          "c1": 2,
+          "liftC0": 0.24,
+          "liftC1": 4.23
+        },
+        {
+          "opening": "g i joe",
+          "c0": 1,
+          "c1": 2,
+          "liftC0": 0.24,
+          "liftC1": 4.23
+        }
+      ]
+    }
+  },
+  "repsFull": [
+    {
+      "cluster": 0,
+      "kind": "nearest",
+      "score": 0.7012,
+      "id": 107462,
+      "title": "Ninja: Shadow of a Tear",
+      "year": 2013,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 1,
+      "avgRating": 4.5,
+      "overviewExcerpt": "Fight everyone and trust no one: it\u0027s the code of survival practiced by martial-arts master Casey Bowman after his life of domestic bliss is shattered by a savage act of violence. Vowing revenge, the fearless American stealthily tracks the "
+    },
+    {
+      "cluster": 0,
+      "kind": "nearest",
+      "score": 0.6868,
+      "id": 123553,
+      "title": "In the Name of the King III",
+      "year": 2014,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 1,
+      "avgRating": 1,
+      "overviewExcerpt": "Hazen Kaine, an American contract killer living in Sofia, Bulgaria, gets more than he bargains for when he enters into a contract with the mob. One last job before he gets out and starts a new life for himself. The targets: the three childr"
+    },
+    {
+      "cluster": 0,
+      "kind": "nearest",
+      "score": 0.6846,
+      "id": 3265,
+      "title": "Hard-Boiled (Lat sau san taam)",
+      "year": 1992,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 9,
+      "avgRating": 4,
+      "overviewExcerpt": "A cop who loses his partner in a shoot-out with gun smugglers goes on a mission to catch them. In order to get closer to the leaders of the ring he joins forces with an undercover cop who\u0027s working as a gangster hitman. They use all means o"
+    },
+    {
+      "cluster": 0,
+      "kind": "nearest",
+      "score": 0.6829,
+      "id": 20045799,
+      "title": "K",
+      "year": 2012,
+      "source": "tmdb",
+      "mediaType": "tv",
+      "ratingCount": 103,
+      "avgRating": 3.55,
+      "overviewExcerpt": "Shiro is an easygoing teenager content with just being a student\u2014until his seemingly perfect life is halted when a bloodthirsty clan, glowing red with fire, attempts to kill him in the streets. Unbeknownst to Shiro, he is suspected of murde"
+    },
+    {
+      "cluster": 0,
+      "kind": "nearest",
+      "score": 0.6802,
+      "id": 10872906,
+      "title": "Jawan",
+      "year": 2023,
+      "source": "tmdb",
+      "mediaType": "movie",
+      "ratingCount": 367,
+      "avgRating": 3.5,
+      "overviewExcerpt": "An emotional journey of a prison warden, driven by a personal vendetta while keeping up to a promise made years ago, recruits inmates to commit outrageous crimes that shed light on corruption and injustice, in an attempt to get even with hi"
+    },
+    {
+      "cluster": 0,
+      "kind": "nearest",
+      "score": 0.6778,
+      "id": 93838,
+      "title": "The Raid: Redemption",
+      "year": 2011,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 9,
+      "avgRating": 4.33,
+      "overviewExcerpt": "Deep in the heart of Jakarta\u0027s slums lies an impenetrable safe house for the world\u0027s most dangerous killers and gangsters. Until now, the run-down apartment block has been considered untouchable to even the bravest of police. Cloaked under "
+    },
+    {
+      "cluster": 0,
+      "kind": "nearest",
+      "score": 0.6748,
+      "id": 11280738,
+      "title": "The Furious",
+      "year": 2026,
+      "source": "tmdb",
+      "mediaType": "movie",
+      "ratingCount": 912,
+      "avgRating": 4.1,
+      "overviewExcerpt": "When Wang Wei\u0027s daughter is abducted by a criminal organization and law enforcement declines to intervene due to corruption, Wei embarks on a solo mission to find her. His sole ally is Navin, a determined journalist whose wife has also myst"
+    },
+    {
+      "cluster": 0,
+      "kind": "nearest",
+      "score": 0.6677,
+      "id": 11153399,
+      "title": "Coolie",
+      "year": 2025,
+      "source": "tmdb",
+      "mediaType": "movie",
+      "ratingCount": 106,
+      "avgRating": 3.1,
+      "overviewExcerpt": "Deva, once living a quiet life, is shaken when his close friend dies under suspicious circumstances. Determined to uncover the truth, he infiltrates a powerful gang operating in the shadows. As he investigates, Deva becomes entangled in a d"
+    },
+    {
+      "cluster": 0,
+      "kind": "nearest",
+      "score": 0.6674,
+      "id": 10864692,
+      "title": "Pathaan",
+      "year": 2023,
+      "source": "tmdb",
+      "mediaType": "movie",
+      "ratingCount": 287,
+      "avgRating": 3.17,
+      "overviewExcerpt": "A soldier caught by enemies and presumed dead comes back to complete his mission, accompanied by old companions and foes."
+    },
+    {
+      "cluster": 0,
+      "kind": "nearest",
+      "score": 0.6637,
+      "id": 130490,
+      "title": "Insurgent",
+      "year": 2015,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 6,
+      "avgRating": 2.83,
+      "overviewExcerpt": "Beatrice Prior must confront her inner demons and continue her fight against a powerful alliance which threatens to tear her society apart."
+    },
+    {
+      "cluster": 0,
+      "kind": "farthest",
+      "score": 0.3613,
+      "id": 20128032,
+      "title": "Boundless",
+      "year": 2022,
+      "source": "tmdb",
+      "mediaType": "tv",
+      "ratingCount": 130,
+      "avgRating": 3.65,
+      "overviewExcerpt": "The\u00A0First Circumvallation Around the World, tracking the 1519\u201322 voyage initiated by\u00A0Ferdinand Magellan\u00A0and culminated by\u00A0Juan Sebasti\u00E1n Elcano."
+    },
+    {
+      "cluster": 0,
+      "kind": "farthest",
+      "score": 0.3742,
+      "id": 20093785,
+      "title": "Barbarians",
+      "year": 2020,
+      "source": "tmdb",
+      "mediaType": "tv",
+      "ratingCount": 698,
+      "avgRating": 3.64,
+      "overviewExcerpt": "Three people\u0027s fates are interwoven in the Battle of the Teutoburg Forest in 9 A.D., during which Germanic warriors halt the spread of the Roman Empire."
+    },
+    {
+      "cluster": 0,
+      "kind": "farthest",
+      "score": 0.3795,
+      "id": 11311550,
+      "title": "House of Ga\u0027a",
+      "year": 2024,
+      "source": "tmdb",
+      "mediaType": "movie",
+      "ratingCount": 121,
+      "avgRating": 2.78,
+      "overviewExcerpt": "At the height of the Oyo Empire, the ferocious Bashorun Ga\u0027a became more powerful than the kings he enthroned, only to be undone by his own blood."
+    },
+    {
+      "cluster": 0,
+      "kind": "farthest",
+      "score": 0.391,
+      "id": 20019253,
+      "title": "Mazinger Z",
+      "year": 1972,
+      "source": "tmdb",
+      "mediaType": "tv",
+      "ratingCount": 426,
+      "avgRating": 3.99,
+      "overviewExcerpt": "Mazinger Z, known briefly as Tranzor Z in the United States, is a Japanese super robot manga series written and illustrated by Go Nagai. The first manga version was serialized in Shueisha\u0027s Weekly Sh\u014Dnen Jump from October 1972 to August 197"
+    },
+    {
+      "cluster": 0,
+      "kind": "farthest",
+      "score": 0.4143,
+      "id": 61073,
+      "title": "Hell Ride",
+      "year": 2008,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 1,
+      "avgRating": 2,
+      "overviewExcerpt": "Hell Ride is a 2008 American action/neo-outlaw biker film written and directed by Larry Bishop, and starring Bishop, Michael Madsen, Dennis Hopper, Eric Balfour, Vinnie Jones, Leonor Varela and David Carradine. It was released under the \u0022Qu"
+    },
+    {
+      "cluster": 1,
+      "kind": "nearest",
+      "score": 0.6996,
+      "id": 111759,
+      "title": "Edge of Tomorrow",
+      "year": 2014,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 44,
+      "avgRating": 3.98,
+      "overviewExcerpt": "Edge of Tomorrow is a 2014 American military science fiction action film directed by Doug Liman and written by Christopher McQuarrie, Jez Butterworth and John-Henry Butterworth, based loosely on the 2004 Japanese light novel All You Need Is"
+    },
+    {
+      "cluster": 1,
+      "kind": "nearest",
+      "score": 0.6787,
+      "id": 94864,
+      "title": "Prometheus",
+      "year": 2012,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 27,
+      "avgRating": 3.3,
+      "overviewExcerpt": "A team of explorers discover a clue to the origins of mankind on Earth, leading them on a journey to the darkest corners of the universe. There, they must fight a terrifying battle to save the future of the human race."
+    },
+    {
+      "cluster": 1,
+      "kind": "nearest",
+      "score": 0.6767,
+      "id": 34319,
+      "title": "The Island",
+      "year": 2005,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 31,
+      "avgRating": 3.35,
+      "overviewExcerpt": "The Island is a 2005 American science fiction action film directed and co-produced by Michael Bay and written by Caspian Tredwell-Owen, Alex Kurtzman and Roberto Orci, from a story by Tredwell-Owen. It stars Ewan McGregor, Scarlett Johansso"
+    },
+    {
+      "cluster": 1,
+      "kind": "nearest",
+      "score": 0.6654,
+      "id": 1527,
+      "title": "The Fifth Element",
+      "year": 1997,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 116,
+      "avgRating": 3.75,
+      "overviewExcerpt": "The Fifth Element is a 1997 English-language French science fiction-action film conceived and directed by Luc Besson, and written by Besson and Robert Mark Kamen. It stars Bruce Willis, Milla Jovovich, Gary Oldman, Ian Holm, and Chris Tucke"
+    },
+    {
+      "cluster": 1,
+      "kind": "nearest",
+      "score": 0.665,
+      "id": 68791,
+      "title": "Terminator Salvation",
+      "year": 2009,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 18,
+      "avgRating": 3.25,
+      "overviewExcerpt": "Terminator Salvation is a 2009 American military science fiction action film. It is the fourth installment of the Terminator franchise, serving as a sequel to Terminator 3: Rise of the Machines (2003). It is directed by McG and written by J"
+    },
+    {
+      "cluster": 1,
+      "kind": "nearest",
+      "score": 0.6627,
+      "id": 4958,
+      "title": "Behind Enemy Lines",
+      "year": 2001,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 20,
+      "avgRating": 3.25,
+      "overviewExcerpt": "Behind Enemy Lines is a 2001 American action war film directed by John Moore in his directorial debut and starring Owen Wilson and Gene Hackman. The film tells the story of Lieutenant Chris Burnett, an American naval flight officer, who is "
+    },
+    {
+      "cluster": 1,
+      "kind": "nearest",
+      "score": 0.6525,
+      "id": 101864,
+      "title": "Oblivion",
+      "year": 2013,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 20,
+      "avgRating": 3.3,
+      "overviewExcerpt": "Oblivion is a 2013 American epic post-apocalyptic science fiction action film produced and directed by Joseph Kosinski from a screenplay by Karl Gajdusek and Michael deBruyn, starring Tom Cruise in the main role alongside Morgan Freeman, Ol"
+    },
+    {
+      "cluster": 1,
+      "kind": "nearest",
+      "score": 0.648,
+      "id": 61132,
+      "title": "Tropic Thunder",
+      "year": 2008,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 33,
+      "avgRating": 3.5,
+      "overviewExcerpt": "Tropic Thunder is a 2008 satirical action comedy film directed by Ben Stiller, who wrote the screenplay with Justin Theroux and Etan Cohen. The film stars Stiller, Jack Black, Robert Downey Jr., Jay Baruchel, and Brandon T. Jackson as a gro"
+    },
+    {
+      "cluster": 1,
+      "kind": "nearest",
+      "score": 0.648,
+      "id": 103249,
+      "title": "World War Z",
+      "year": 2013,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 19,
+      "avgRating": 3.03,
+      "overviewExcerpt": "World War Z is a 2013 American action horror film starring Brad Pitt as Gerry Lane, a former United Nations investigator who travels the world seeking a solution for a sudden zombie apocalypse. Inspired by the 2006 novel by Max Brooks, the "
+    },
+    {
+      "cluster": 1,
+      "kind": "nearest",
+      "score": 0.6466,
+      "id": 101076,
+      "title": "G.I. Joe: Retaliation",
+      "year": 2013,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 3,
+      "avgRating": 3,
+      "overviewExcerpt": "G.I. Joe: Retaliation is a 2013 American military science fiction film based on characters from Hasbro\u0027s G.I. Joe toy line. It is the second installment in the G.I. Joe film series and a sequel to G.I. Joe: The Rise of Cobra (2009). Directe"
+    },
+    {
+      "cluster": 1,
+      "kind": "farthest",
+      "score": 0.3144,
+      "id": 20037419,
+      "title": "Zoids: Chaotic Century",
+      "year": 1999,
+      "source": "tmdb",
+      "mediaType": "tv",
+      "ratingCount": 375,
+      "avgRating": 4.29,
+      "overviewExcerpt": "Set on the distant planet Zi, the story unfolds in a world where biomechanical creatures called Zoids serve as powerful weapons in the long-standing conflict between the Helic Republic and the Guylos Empire. A fragile ceasefire holds, but r"
+    },
+    {
+      "cluster": 1,
+      "kind": "farthest",
+      "score": 0.3858,
+      "id": 1224,
+      "title": "Henry V",
+      "year": 1989,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 19,
+      "avgRating": 4,
+      "overviewExcerpt": "In 1415, in the midst of the Hundred Years\u0027 War, the young King Henry V of England embarks on the conquest of France."
+    },
+    {
+      "cluster": 1,
+      "kind": "farthest",
+      "score": 0.3883,
+      "id": 20057911,
+      "title": "Doraemon",
+      "year": 1979,
+      "source": "tmdb",
+      "mediaType": "tv",
+      "ratingCount": 628,
+      "avgRating": 3.85,
+      "overviewExcerpt": "Doraemon is an anime TV series created by Fujiko F. Fujio and based on the manga series of the same name. This anime is the much more successful successor of the 1973 anime."
+    },
+    {
+      "cluster": 1,
+      "kind": "farthest",
+      "score": 0.3892,
+      "id": 65631,
+      "title": "Battle in Seattle",
+      "year": 2007,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 1,
+      "avgRating": 4,
+      "overviewExcerpt": "Thousands of activists arrive in Seattle, Washington in masses to protest the WTO Ministerial Conference of 1999 (World Trade Organization). Although it began as a peaceful protest with a goal of stopping the WTO talks, it escalated into a "
+    },
+    {
+      "cluster": 1,
+      "kind": "farthest",
+      "score": 0.4069,
+      "id": 3372,
+      "title": "The Bridge at Remagen",
+      "year": 1969,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 2,
+      "avgRating": 4,
+      "overviewExcerpt": "In March of 1945, as the War in Europe is coming to a close, fighting erupts between German and American troops at the last remaining bridgehead across the Rhine."
+    }
+  ],
+  "reps3D": [
+    {
+      "cluster": 0,
+      "kind": "nearest",
+      "score": -0.035,
+      "id": 2835,
+      "title": "Chill Factor",
+      "year": 1999,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 1,
+      "avgRating": 1,
+      "overviewExcerpt": "A store clerk and an ice cream truck driver are thrown together when a dying scientist entrusts them with a deadly chemical kept in ice. This chemical will kill every living thing once it melts. They have to take the chemical codenamed \u0027Elv"
+    },
+    {
+      "cluster": 0,
+      "kind": "nearest",
+      "score": -0.0565,
+      "id": 81782,
+      "title": "Unstoppable",
+      "year": 2010,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 7,
+      "avgRating": 3.36,
+      "overviewExcerpt": "When a massive, unmanned locomotive roars out of control, the threat is more ominous than just a derailment. The train is laden with toxic chemicals, and an accident would decimate human life and cause an environmental disaster. The only ho"
+    },
+    {
+      "cluster": 0,
+      "kind": "nearest",
+      "score": -0.0577,
+      "id": 26819,
+      "title": "Fortress",
+      "year": 1992,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 1,
+      "avgRating": 2.5,
+      "overviewExcerpt": "In the future, the inmates of a private underground prison are computer-controlled with cameras, dream readers, and devices that can cause pain or death. John and his illegally pregnant wife Karen are locked inside \u0022The Fortress\u0022 but are de"
+    },
+    {
+      "cluster": 0,
+      "kind": "nearest",
+      "score": -0.0597,
+      "id": 20025065,
+      "title": "Red Eagle",
+      "year": 2009,
+      "source": "tmdb",
+      "mediaType": "tv",
+      "ratingCount": 199,
+      "avgRating": 3.8,
+      "overviewExcerpt": "Red Eagle is a series of adventure and intrigue on the courage, nobility, friendship and love. The protagonist is an unsung hero of justice of the seventeenth century, known by the nickname of Red Eagle, who helps the weak and who is determ"
+    },
+    {
+      "cluster": 0,
+      "kind": "nearest",
+      "score": -0.0716,
+      "id": 7844,
+      "title": "Legend, The (Legend of Fong Sai-Yuk, The) (Fong Sai Yuk)",
+      "year": 1993,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 2,
+      "avgRating": 3.5,
+      "overviewExcerpt": "The secret Red Lotus Flower Society is committed to the overthrow of the evil Manchu Emperor and his minions. One of his Governors is sent on a mission to retrieve a list of members of that secret society. Meanwhile, Canton kung fu practiti"
+    },
+    {
+      "cluster": 0,
+      "kind": "nearest",
+      "score": -0.0736,
+      "id": 81520,
+      "title": "Undisputed III: Redemption",
+      "year": 2010,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 1,
+      "avgRating": 4,
+      "overviewExcerpt": "Russian inmate Boyka, now severely hobbled by the knee injury suffered at the end of Undisputed 2. No longer the feared prison fighter he was, he has declined so far that he is now good only for cleaning toilets. But when a new prison fight"
+    },
+    {
+      "cluster": 0,
+      "kind": "farthest",
+      "score": -0.9305,
+      "id": 20032315,
+      "title": "Sym-Bionic Titan",
+      "year": 2010,
+      "source": "tmdb",
+      "mediaType": "tv",
+      "ratingCount": 191,
+      "avgRating": 4.22,
+      "overviewExcerpt": "Three young alien beings from the planet Galaluna crash-land on Earth while attempting to escape their war-torn world. Possessing the ability to form a giant robotic warrior, they attempt to blend into suburbia all while battling the tyrann"
+    },
+    {
+      "cluster": 0,
+      "kind": "farthest",
+      "score": -0.9259,
+      "id": 2475,
+      "title": "52 Pick-Up",
+      "year": 1986,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 3,
+      "avgRating": 3.67,
+      "overviewExcerpt": "Harry Mitchell is a successful Los Angeles manufacturer whose wife is running for city council. His life is turned upside down when three blackmailers confront him with a videotape of him with his young mistress and demand $100,000. Fearing"
+    },
+    {
+      "cluster": 0,
+      "kind": "farthest",
+      "score": -0.9144,
+      "id": 20037419,
+      "title": "Zoids: Chaotic Century",
+      "year": 1999,
+      "source": "tmdb",
+      "mediaType": "tv",
+      "ratingCount": 375,
+      "avgRating": 4.29,
+      "overviewExcerpt": "Set on the distant planet Zi, the story unfolds in a world where biomechanical creatures called Zoids serve as powerful weapons in the long-standing conflict between the Helic Republic and the Guylos Empire. A fragile ceasefire holds, but r"
+    },
+    {
+      "cluster": 1,
+      "kind": "nearest",
+      "score": -0.0419,
+      "id": 176101,
+      "title": "Kingsman: The Golden Circle",
+      "year": 2017,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 8,
+      "avgRating": 3.06,
+      "overviewExcerpt": "Kingsman: The Golden Circle is a 2017 spy action comedy film directed by Matthew Vaughn and written by Jane Goldman and Vaughn. Based on the Kingsman comic series, it is the sequel to Kingsman: The Secret Service (2014) and is the second in"
+    },
+    {
+      "cluster": 1,
+      "kind": "nearest",
+      "score": -0.0506,
+      "id": 39435,
+      "title": "The Legend of Zorro",
+      "year": 2005,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 5,
+      "avgRating": 2.9,
+      "overviewExcerpt": "The Legend of Zorro is a 2005 American Western swashbuckler film directed by Martin Campbell, produced by Walter F. Parkes, Laurie MacDonald and Lloyd Phillips, with music by James Horner, and written by Roberto Orci and Alex Kurtzman from "
+    },
+    {
+      "cluster": 1,
+      "kind": "nearest",
+      "score": -0.0605,
+      "id": 135518,
+      "title": "Self/less",
+      "year": 2015,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 2,
+      "avgRating": 2.75,
+      "overviewExcerpt": "Self/less is a 2015 American science fiction action thriller film directed by Tarsem Singh, produced by Ram Bergman and James D. Stern and written by Alex and David Pastor. The film tells the story of a business tycoon and billionaire diagn"
+    },
+    {
+      "cluster": 1,
+      "kind": "nearest",
+      "score": -0.064,
+      "id": 485,
+      "title": "Last Action Hero",
+      "year": 1993,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 53,
+      "avgRating": 2.93,
+      "overviewExcerpt": "Last Action Hero is a 1993 American fantasy action comedy film directed and produced by John McTiernan and co-written by Shane Black and David Arnott. It is a satire of the action genre and associated clich\u00E9s, containing several parodies of"
+    },
+    {
+      "cluster": 1,
+      "kind": "nearest",
+      "score": -0.0644,
+      "id": 159093,
+      "title": "Now You See Me 2",
+      "year": 2016,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 11,
+      "avgRating": 3.64,
+      "overviewExcerpt": "Now You See Me 2 is a 2016 American heist film directed by Jon M. Chu from a screenplay by Ed Solomon and a story by Solomon and Peter Chiarelli. It serves as a sequel to Now You See Me (2013) and the second installment in the Now You See M"
+    },
+    {
+      "cluster": 1,
+      "kind": "nearest",
+      "score": -0.0718,
+      "id": 34319,
+      "title": "The Island",
+      "year": 2005,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 31,
+      "avgRating": 3.35,
+      "overviewExcerpt": "The Island is a 2005 American science fiction action film directed and co-produced by Michael Bay and written by Caspian Tredwell-Owen, Alex Kurtzman and Roberto Orci, from a story by Tredwell-Owen. It stars Ewan McGregor, Scarlett Johansso"
+    },
+    {
+      "cluster": 1,
+      "kind": "farthest",
+      "score": -1.096,
+      "id": 360,
+      "title": "I Love Trouble",
+      "year": 1994,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 8,
+      "avgRating": 2.69,
+      "overviewExcerpt": "I Love Trouble is a 1994 American romantic action comedy film starring Julia Roberts and Nick Nolte. It was written and produced by the husband-and-wife team of Nancy Meyers and Charles Shyer, and directed by Shyer. I Love Trouble was relea"
+    },
+    {
+      "cluster": 1,
+      "kind": "farthest",
+      "score": -0.8721,
+      "id": 20057911,
+      "title": "Doraemon",
+      "year": 1979,
+      "source": "tmdb",
+      "mediaType": "tv",
+      "ratingCount": 628,
+      "avgRating": 3.85,
+      "overviewExcerpt": "Doraemon is an anime TV series created by Fujiko F. Fujio and based on the manga series of the same name. This anime is the much more successful successor of the 1973 anime."
+    },
+    {
+      "cluster": 1,
+      "kind": "farthest",
+      "score": -0.8574,
+      "id": 3283,
+      "title": "Minnie and Moskowitz",
+      "year": 1971,
+      "source": "movielens",
+      "mediaType": "movie",
+      "ratingCount": 2,
+      "avgRating": 3.25,
+      "overviewExcerpt": "Minnie and Moskowitz is a 1971 American romantic comedy-drama film written and directed by John Cassavetes and starring his wife Gena Rowlands and Seymour Cassel as the titular characters."
+    }
+  ]
+}

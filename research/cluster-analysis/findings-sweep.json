@@ -1,0 +1,359 @@
+{
+  "pcaExplainedVariance": [
+    0.0302,
+    0.0225,
+    0.0193
+  ],
+  "pcaExplainedVarianceSum": 0.072,
+  "genres": [
+    {
+      "genre": "Comedy",
+      "n": 3746,
+      "pca3": {
+        "bestK": 2,
+        "bestSilhouette": 0.4591,
+        "silhouetteByK": {
+          "2": 0.4591,
+          "3": 0.3408,
+          "4": 0.3375,
+          "5": 0.3051,
+          "6": 0.2951
+        },
+        "nullSilhouetteMean": 0.0047,
+        "sepRatioK2": 1.7679
+      },
+      "full1998": {
+        "bestK": 2,
+        "bestSilhouette": 0.02,
+        "silhouetteByK": {
+          "2": 0.02,
+          "3": 0.0143,
+          "4": 0.0128,
+          "5": 0.0118,
+          "6": 0.009
+        },
+        "nullSilhouetteMean": -0.0001,
+        "sepRatioK2": 0.2863
+      },
+      "sources": {
+        "movielens": 2722,
+        "tmdb": 1024
+      },
+      "mediaTypes": {
+        "movie": 3044,
+        "tv": 702
+      },
+      "ariK2Cross": 0.4971
+    },
+    {
+      "genre": "Drama",
+      "n": 3729,
+      "pca3": {
+        "bestK": 2,
+        "bestSilhouette": 0.4531,
+        "silhouetteByK": {
+          "2": 0.4531,
+          "3": 0.3757,
+          "4": 0.3272,
+          "5": 0.2909,
+          "6": 0.2809
+        },
+        "nullSilhouetteMean": 0.0045,
+        "sepRatioK2": 2.0949
+      },
+      "full1998": {
+        "bestK": 2,
+        "bestSilhouette": 0.0272,
+        "silhouetteByK": {
+          "2": 0.0272,
+          "3": 0.0194,
+          "4": 0.0112,
+          "5": 0.011,
+          "6": 0.0101
+        },
+        "nullSilhouetteMean": -0,
+        "sepRatioK2": 0.3396
+      },
+      "sources": {
+        "movielens": 2142,
+        "tmdb": 1587
+      },
+      "mediaTypes": {
+        "movie": 2480,
+        "tv": 1249
+      },
+      "ariK2Cross": 0.6693
+    },
+    {
+      "genre": "Action",
+      "n": 2476,
+      "pca3": {
+        "bestK": 2,
+        "bestSilhouette": 0.4589,
+        "silhouetteByK": {
+          "2": 0.4589,
+          "3": 0.4083,
+          "4": 0.3541,
+          "5": 0.3435,
+          "6": 0.3026
+        },
+        "nullSilhouetteMean": -0.0006,
+        "sepRatioK2": 1.9006
+      },
+      "full1998": {
+        "bestK": 2,
+        "bestSilhouette": 0.0266,
+        "silhouetteByK": {
+          "2": 0.0266,
+          "3": 0.0219,
+          "4": 0.0135,
+          "5": 0.0151,
+          "6": 0.0118
+        },
+        "nullSilhouetteMean": 0,
+        "sepRatioK2": 0.3296
+      },
+      "sources": {
+        "movielens": 1782,
+        "tmdb": 694
+      },
+      "mediaTypes": {
+        "movie": 2112,
+        "tv": 364
+      },
+      "ariK2Cross": 0.4891
+    },
+    {
+      "genre": "Animation",
+      "n": 1330,
+      "pca3": {
+        "bestK": 2,
+        "bestSilhouette": 0.4043,
+        "silhouetteByK": {
+          "2": 0.4043,
+          "3": 0.3343,
+          "4": 0.3155,
+          "5": 0.2785,
+          "6": 0.2755
+        },
+        "nullSilhouetteMean": 0.0002,
+        "sepRatioK2": 1.2162
+      },
+      "full1998": {
+        "bestK": 2,
+        "bestSilhouette": 0.0297,
+        "silhouetteByK": {
+          "2": 0.0297,
+          "3": 0.0246,
+          "4": 0.0244,
+          "5": 0.0204,
+          "6": 0.0187
+        },
+        "nullSilhouetteMean": 0.0001,
+        "sepRatioK2": 0.3417
+      },
+      "sources": {
+        "movielens": 290,
+        "tmdb": 1040
+      },
+      "mediaTypes": {
+        "movie": 413,
+        "tv": 917
+      },
+      "ariK2Cross": 0.0563
+    },
+    {
+      "genre": "Crime",
+      "n": 901,
+      "pca3": {
+        "bestK": 2,
+        "bestSilhouette": 0.5424,
+        "silhouetteByK": {
+          "2": 0.5424,
+          "3": 0.4564,
+          "4": 0.3102,
+          "5": 0.3972,
+          "6": 0.2904
+        },
+        "nullSilhouetteMean": -0.002,
+        "sepRatioK2": 1.6194
+      },
+      "full1998": {
+        "bestK": 2,
+        "bestSilhouette": 0.0216,
+        "silhouetteByK": {
+          "2": 0.0216,
+          "3": 0.0197,
+          "4": 0.0169,
+          "5": 0.0158,
+          "6": 0.0138
+        },
+        "nullSilhouetteMean": -0,
+        "sepRatioK2": 0.3017
+      },
+      "sources": {
+        "movielens": 521,
+        "tmdb": 380
+      },
+      "mediaTypes": {
+        "movie": 595,
+        "tv": 306
+      },
+      "ariK2Cross": 0.4245
+    },
+    {
+      "genre": "Horror",
+      "n": 739,
+      "pca3": {
+        "bestK": 2,
+        "bestSilhouette": 0.5401,
+        "silhouetteByK": {
+          "2": 0.5401,
+          "3": 0.443,
+          "4": 0.3402,
+          "5": 0.3154,
+          "6": 0.3019
+        },
+        "nullSilhouetteMean": 0.0077,
+        "sepRatioK2": 2.0329
+      },
+      "full1998": {
+        "bestK": 2,
+        "bestSilhouette": 0.0267,
+        "silhouetteByK": {
+          "2": 0.0267,
+          "3": 0.0183,
+          "4": 0.0136,
+          "5": 0.0078,
+          "6": 0.0113
+        },
+        "nullSilhouetteMean": -0.0003,
+        "sepRatioK2": 0.3563
+      },
+      "sources": {
+        "movielens": 464,
+        "tmdb": 275
+      },
+      "mediaTypes": {
+        "movie": 739
+      },
+      "ariK2Cross": 0.6456
+    },
+    {
+      "genre": "Adventure",
+      "n": 686,
+      "pca3": {
+        "bestK": 2,
+        "bestSilhouette": 0.4986,
+        "silhouetteByK": {
+          "2": 0.4986,
+          "3": 0.4092,
+          "4": 0.3695,
+          "5": 0.3477,
+          "6": 0.3317
+        },
+        "nullSilhouetteMean": 0.0042,
+        "sepRatioK2": 1.8572
+      },
+      "full1998": {
+        "bestK": 2,
+        "bestSilhouette": 0.028,
+        "silhouetteByK": {
+          "2": 0.028,
+          "3": 0.0203,
+          "4": 0.0142,
+          "5": 0.012,
+          "6": 0.0129
+        },
+        "nullSilhouetteMean": 0.0003,
+        "sepRatioK2": 0.3671
+      },
+      "sources": {
+        "movielens": 628,
+        "tmdb": 58
+      },
+      "mediaTypes": {
+        "movie": 686
+      },
+      "ariK2Cross": 0.5579
+    },
+    {
+      "genre": "Documentary",
+      "n": 552,
+      "pca3": {
+        "bestK": 4,
+        "bestSilhouette": 0.2927,
+        "silhouetteByK": {
+          "2": 0.2454,
+          "3": 0.2797,
+          "4": 0.2927,
+          "5": 0.2607,
+          "6": 0.2415
+        },
+        "nullSilhouetteMean": -0.0295,
+        "sepRatioK2": 1.9031
+      },
+      "full1998": {
+        "bestK": 2,
+        "bestSilhouette": 0.0157,
+        "silhouetteByK": {
+          "2": 0.0157,
+          "3": 0.0145,
+          "4": 0.0094,
+          "5": 0.0106,
+          "6": 0.0121
+        },
+        "nullSilhouetteMean": 0.0002,
+        "sepRatioK2": 0.2519
+      },
+      "sources": {
+        "movielens": 358,
+        "tmdb": 194
+      },
+      "mediaTypes": {
+        "movie": 413,
+        "tv": 139
+      },
+      "ariK2Cross": -0.0041
+    },
+    {
+      "genre": "Sci-Fi",
+      "n": 486,
+      "pca3": {
+        "bestK": 3,
+        "bestSilhouette": 0.3092,
+        "silhouetteByK": {
+          "2": 0.2808,
+          "3": 0.3092,
+          "4": 0.295,
+          "5": 0.2537,
+          "6": 0.2471
+        },
+        "nullSilhouetteMean": -0.0571,
+        "sepRatioK2": 0.8695
+      },
+      "full1998": {
+        "bestK": 2,
+        "bestSilhouette": 0.0209,
+        "silhouetteByK": {
+          "2": 0.0209,
+          "3": 0.014,
+          "4": 0.0126,
+          "5": 0.0127,
+          "6": 0.0099
+        },
+        "nullSilhouetteMean": -0.0001,
+        "sepRatioK2": 0.3003
+      },
+      "sources": {
+        "movielens": 61,
+        "tmdb": 425
+      },
+      "mediaTypes": {
+        "movie": 143,
+        "tv": 343
+      },
+      "ariK2Cross": 0.1031
+    }
+  ]
+}

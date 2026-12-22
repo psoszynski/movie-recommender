@@ -220,23 +220,60 @@
       </div>
       <div class="side-block">
         <label>View options</label>
-        <label class="check"><input type="checkbox" id="opt-colors" checked> Show genre colours</label>
+        <label for="opt-colorby">Colour by</label>
+        <select id="opt-colorby" class="sel" aria-label="Colour points by">
+          <option value="genre" selected>Genre</option>
+          <option value="style">Overview writing style</option>
+          <option value="source">Data source</option>
+          <option value="type">Media type</option>
+          <option value="decade">Release decade</option>
+          <option value="length">Overview length</option>
+          <option value="popularity">Popularity (within source)</option>
+          <option value="none">None</option>
+        </select>
         <label class="check"><input type="checkbox" id="opt-spin" checked> Auto-rotate</label>
         <label class="check"><input type="checkbox" id="opt-dim"> Dim unrelated points</label>
         <button class="btn ghost small-btn" id="opt-reset" type="button">Reset camera</button>
       </div>
+      <div class="side-block" id="color-legend" hidden></div>
       <div class="side-block">
-        <label>Genres <span class="muted">· click to hide</span></label>
+        <div class="legend-head">
+          <label>Genres</label>
+          <span class="legend-actions">
+            <button class="btn ghost legend-btn" id="genre-hideall" type="button" title="Hide every genre, then click rows to inspect a few">Hide all</button>
+            <button class="btn ghost legend-btn" id="genre-showall-vis" type="button" title="Show every genre again">Show all</button>
+          </span>
+        </div>
         <div class="legend" id="genre-legend"></div>
-        <button class="btn ghost small-btn" id="genre-showall" type="button" hidden>Show all genres</button>
+        <button class="btn ghost small-btn" id="genre-showall" type="button" hidden>Browse all genres</button>
       </div>
+      <details class="side-help">
+        <summary>Why do some genres form two apparent clusters?</summary>
+        <p class="muted small">Usually they do not exist in the 1998-dimensional embedding. In the
+           content-only view, the smaller lobe of most genres is made up almost entirely of titles
+           whose overview is a Wikipedia-style encyclopaedic introduction (“X is a 1995 American
+           … film directed by …”), which in this corpus comes mostly from the MovieLens side;
+           TMDB overviews are shorter teaser/plot-style blurbs. For Action, 92% of the small lobe
+           matches that template versus 0% of the large lobe — see
+           <span class="muted">research/cluster-analysis/</span> in the repo.</p>
+        <p class="muted small">Embeddings encode linguistic structure — writing style, length,
+           boilerplate — as well as semantic content, so two overviews about the same topic can
+           sit far apart if they are written differently.</p>
+        <p class="muted small">The 3-D picture keeps only ≈7% of the variance (PC1–PC3), so visible
+           separation in three dimensions does not imply distinct clusters in the original space:
+           there the same split scores ≈0.03 silhouette versus ≈0.46 in 3-D — a diffuse axis, not
+           two dense clusters.</p>
+        <p class="muted small">These are correlations, not causes: style, source, decade, length and
+           popularity are confounded, so no single factor can be blamed. Switch Colour by to
+           inspect each one yourself.</p>
+      </details>
       <details class="side-help">
         <summary>What am I looking at?</summary>
         <p class="muted small">Both datasets use the same Qwen3 model and the same 1998 dimensions —
            only the text that went in differs. Content-only vectors exist for titles with an overview,
            so a few hundred titles are absent from that dataset.</p>
-        <p class="muted small">Uncheck “Show genre colours” to see the raw distribution of the point
-           cloud before its genre labels are revealed.</p>
+        <p class="muted small">Choose “None” under Colour by to see the raw distribution of the
+           point cloud before any attribute labels are revealed.</p>
         <p class="muted small">Cosine similarity = 1 − cosine distance, measured on the full 1998-d
            vectors — not on the 3-D picture.</p>
       </details>
