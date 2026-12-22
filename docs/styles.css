@@ -105,9 +105,9 @@ main { max-width: var(--maxw); margin: 0 auto; padding: 0 1.5rem; }
 /* The visualisation container runs at ~97% of the browser width (full-bleed inside the
    centred <main>); the surrounding educational content keeps --maxw. 97vw always stays
    inside the viewport even with a vertical scrollbar, so no horizontal overflow. */
-.space-wrap { display: grid; grid-template-columns: 252px minmax(0, 1fr) 344px; width: 97vw; margin-left: calc(50% - 48.5vw); height: 88vh; min-height: 540px; padding: 0; overflow: hidden; }
+.space-wrap { display: grid; grid-template-columns: 378px minmax(0, 1fr) 344px; width: 97vw; margin-left: calc(50% - 48.5vw); height: 88vh; min-height: 540px; padding: 0; overflow: hidden; }
 .space-wrap.hide-left { grid-template-columns: 0 minmax(0, 1fr) 344px; }
-.space-wrap.hide-right { grid-template-columns: 252px minmax(0, 1fr) 0; }
+.space-wrap.hide-right { grid-template-columns: 378px minmax(0, 1fr) 0; }
 .space-wrap.hide-left.hide-right { grid-template-columns: 0 minmax(0, 1fr) 0; }
 /* Explicit track assignment — never rely on automatic grid placement. A collapsed
    sidebar is display:none and drops out of grid layout entirely; auto-placement
@@ -304,9 +304,9 @@ kbd { font-family: var(--mono); font-size: 0.8em; border: 1px solid var(--line);
 
 /* ---------- responsive ---------- */
 @media (max-width: 1180px) {
-  .space-wrap { grid-template-columns: 224px minmax(0, 1fr) 308px; }
+  .space-wrap { grid-template-columns: 336px minmax(0, 1fr) 308px; }
   .space-wrap.hide-left { grid-template-columns: 0 minmax(0, 1fr) 308px; }
-  .space-wrap.hide-right { grid-template-columns: 224px minmax(0, 1fr) 0; }
+  .space-wrap.hide-right { grid-template-columns: 336px minmax(0, 1fr) 0; }
   .space-wrap.hide-left.hide-right { grid-template-columns: 0 minmax(0, 1fr) 0; }
 }
 @media (max-width: 940px) {
