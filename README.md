@@ -136,6 +136,8 @@ dotnet run -- reset                  # drop & recreate the database
 dotnet run -- export-viz             # regenerate docs/data/movies.json (PCA snapshot for the explainer page)
 dotnet run -- experiment-embed --pilot   # genre-discovery experiment: 200-movie content-only pilot
                                         # (cached under experiments/, read-only on the database)
+dotnet run -- experiment-embed           # full pass: every movie with a non-empty overview
+dotnet run -- experiment-eval            # A/B benchmark → docs/data/genre-discovery.json
 ```
 
 ### Changing the schema

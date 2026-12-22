@@ -46,6 +46,7 @@ builder.Services.AddScoped<EmbedService>();
 builder.Services.AddScoped<RecommendationService>();
 builder.Services.AddScoped<VizExportService>();
 builder.Services.AddScoped<GenreDiscoveryService>();
+builder.Services.AddScoped<GenreDiscoveryBenchmark>();
 
 using var host = builder.Build();
 using var scope = host.Services.CreateScope();
@@ -177,6 +178,20 @@ try
                 ct);
             break;
 
+        case "experiment-eval":
+            // Phase 5: quantitative A/B benchmark (genre purity, PCA preservation,
+            // bootstrap CIs) → machine-readable JSON. Read-only on the database.
+            await sp.GetRequiredService<GenreDiscoveryBenchmark>().RunAsync(
+                positional.FirstOrDefault() ?? "docs/data/genre-discovery.json",
+                ct);
+            break;
+
+        case "selftest":
+            // Pure-math regression checks for the benchmark core (neighbour heaps,
+            // random baseline, PCA) against independently computed references.
+            // No database, no Ollama — safe to run anywhere.
+            return SelfTest.Run();
+
         case "reset":
         {
             var db = sp.GetRequiredService<MovieDbContext>();
@@ -292,6 +307,13 @@ static int Usage(string? error)
                                         genre-discovery experiment: content-only embeddings
                                         (title + overview) cached under experiments/ — read-only
                                         on the database; --pilot runs the 200-movie pilot first
+          experiment-eval [path]
+                                        A/B benchmark of the genre-discovery experiment:
+                                        genre purity, PCA preservation, bootstrap CIs →
+                                        JSON (default docs/data/genre-discovery.json);
+                                        read-only on the database
+          selftest                      pure-math regression checks for the benchmark
+                                        core (neighbour heaps, baseline, PCA); no DB/Ollama
 
         Queries (all accept --type movie|tv --genre X --min-rating 3.5 --min-ratings 20 --after 1990 --before 2010 --top 10):
           search   <free text>          e.g. search "a lonely robot finds love" --after 2000

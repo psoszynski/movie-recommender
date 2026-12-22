@@ -26,9 +26,15 @@ const GENRE_COLORS = {
 
 const data = await fetch('data/movies.json', { cache: 'no-cache' }).then((r) => r.json());
 const movies = data.movies;
+// Two embedding-input datasets share ONE movie metadata block; per-dataset geometry
+// (PCA coords, neighbours, query rankings, explained variance) lives under data.datasets.
+// Arrays there are global-indexed: a null entry = that movie has no vector in that
+// dataset (e.g. no overview → no content-only embedding).
+let dsName = 'full';
+const ds = () => data.datasets[dsName];
 
 // Each section is independent: a failure in one (e.g. no WebGL) must not take the rest down.
-for (const init of [heroBackground, embeddingDemo, vectorSpace, distancePlayground, cosineMatrix, scanAnimation, annAnimation, pipelineDiagram, ragDiagram]) {
+for (const init of [vectorSpace, resultsSection]) {
   try { init(); } catch (err) { console.error(`${init.name} failed:`, err); }
 }
 
@@ -144,10 +150,9 @@ function embeddingDemo() {
 function vectorSpace() {
   const host = $('#space-canvas');
   const tooltip = $('#space-tooltip');
-  $('#space-count').textContent = fmt(data.count);
   document.querySelectorAll('[data-count]').forEach((e) => { e.textContent = fmt(data.count); });
   document.querySelectorAll('[data-dims]').forEach((e) => { e.textContent = fmt(data.dimensions); });
-  $('#space-var').textContent = (data.explainedVariance.reduce((a, b) => a + b, 0) * 100).toFixed(1) + '%';
+  // #space-count and #space-var follow the ACTIVE dataset — set by applyDataset below.
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, 1, 0.01, 100);
@@ -165,19 +170,34 @@ function vectorSpace() {
   controls.enableDamping = true; controls.autoRotate = !reduceMotion; controls.autoRotateSpeed = 0.6;
   controls.minDistance = 1.2; controls.maxDistance = 6;
 
-  // Points
+  // Points. One position slot per movie (global-indexed); the INDEX buffer holds only
+  // the movies present in the active dataset, so absent movies are never drawn and
+  // never hit by the raycaster. three.js Points.raycast resolves hits through the
+  // index buffer and reports the VERTEX index — the global movie index — as hit.index,
+  // so hover/pin keep working unchanged when datasets are swapped.
   const n = movies.length;
   const pos = new Float32Array(n * 3);
   const col = new Float32Array(n * 3);
   const baseCol = new Float32Array(n * 3);
   const size = new Float32Array(n);
   const tmp = new THREE.Color();
-  const genreCount = {};
+  // Per-dataset membership + genre counts (metadata is shared; membership differs:
+  // content-only has no vector for movies without an overview).
+  const presentOf = {}, genreCountOf = {};
+  for (const [name, d] of Object.entries(data.datasets)) {
+    const pres = new Uint8Array(n);
+    const gc = {};
+    d.pca.forEach((p, i) => {
+      if (!p) return;
+      pres[i] = 1;
+      const g = movies[i].g.split('|')[0] ?? '';
+      gc[g] = (gc[g] ?? 0) + 1;
+    });
+    presentOf[name] = pres;
+    genreCountOf[name] = gc;
+  }
   movies.forEach((m, i) => {
-    pos.set(m.p, i * 3);
-    const g = m.g.split('|')[0] ?? '';
-    genreCount[g] = (genreCount[g] ?? 0) + 1;
-    tmp.set(GENRE_COLORS[g] ?? '#718096');
+    tmp.set(GENRE_COLORS[m.g.split('|')[0] ?? ''] ?? '#718096');
     baseCol.set([tmp.r, tmp.g, tmp.b], i * 3);
     size[i] = 0.012 + Math.min(m.n, 300) / 300 * 0.03;
   });
@@ -245,18 +265,51 @@ function vectorSpace() {
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.035, 0.045, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
   ring.visible = false; scene.add(ring);
 
-  // Legend (swatches kept as references so the colour toggle can neutralise them)
+  // Legend + genre filters. Swatches kept as references so the colour toggle can
+  // neutralise them. Rebuilt on every dataset switch: counts cover only the movies
+  // present in the ACTIVE dataset; genre names and colours are identical between
+  // datasets. Clicking a row toggles that genre's point visibility — enforced by
+  // the index buffer, so hidden points are neither drawn nor raycast.
   const NEUTRAL_CSS = '#eef3ff'; // luminous white used when genre colours are hidden
   const legend = $('#genre-legend');
   const legendSwatches = [];
-  Object.entries(genreCount).sort((a, b) => b[1] - a[1]).slice(0, 12).forEach(([g, c]) => {
-    const d = document.createElement('div');
-    d.innerHTML = `<i data-color="${GENRE_COLORS[g] ?? '#718096'}"></i>${g || 'none'} <span class="muted">${c}</span>`;
-    const sw = d.querySelector('i');
-    sw.style.background = sw.dataset.color;
-    legendSwatches.push(sw);
-    legend.appendChild(d);
-  });
+  const showAllBtn = $('#genre-showall');
+  const hiddenGenres = new Set();
+  let legendAll = false; // "Show all" expands past the top 12
+  const genreOf = (i) => movies[i].g.split('|')[0] ?? '';
+  // Index buffer = movies present in the active dataset AND not hidden via the legend.
+  const rebuildIndex = () => {
+    const pres = presentOf[dsName];
+    const idx = [];
+    for (let i = 0; i < n; i++) if (pres[i] && !hiddenGenres.has(genreOf(i))) idx.push(i);
+    geo.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1));
+  };
+  const buildLegend = (counts) => {
+    legend.innerHTML = '';
+    legendSwatches.length = 0;
+    const colorsOn = $('#opt-colors').checked;
+    const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    showAllBtn.hidden = entries.length <= 12;
+    showAllBtn.textContent = legendAll ? 'Show top 12' : `Show all ${entries.length} genres`;
+    (legendAll ? entries : entries.slice(0, 12)).forEach(([g, c]) => {
+      const d = document.createElement('div');
+      const hidden = hiddenGenres.has(g);
+      d.innerHTML = `<i data-color="${GENRE_COLORS[g] ?? '#718096'}"></i><span class="g-name">${g || 'none'}</span><span class="muted">${c}</span>`;
+      const sw = d.querySelector('i');
+      sw.dataset.hidden = hidden ? '1' : '';
+      sw.style.background = hidden ? 'transparent' : (colorsOn ? sw.dataset.color : NEUTRAL_CSS);
+      d.classList.toggle('off', hidden);
+      d.title = hidden ? `Show ${g || 'untitled'} points` : `Hide ${g || 'untitled'} points`;
+      d.addEventListener('click', () => {
+        if (hiddenGenres.has(g)) hiddenGenres.delete(g); else hiddenGenres.add(g);
+        rebuildIndex();
+        buildLegend(counts);
+      });
+      legendSwatches.push(sw);
+      legend.appendChild(d);
+    });
+  };
+  showAllBtn.onclick = () => { legendAll = !legendAll; buildLegend(genreCountOf[dsName]); };
 
   // Genre-colour crossfade state. colorMix: 1 = genre colours, 0 = neutral white.
   // Animated on wall-clock time (not per-frame increments) so the 800 ms fade is
@@ -310,7 +363,7 @@ function vectorSpace() {
     lineCount = toIdx.length;
     lineFrom = new Float32Array(from);
     lineTo = new Float32Array(lineCount * 3);
-    toIdx.forEach((j, k) => lineTo.set(movies[j].p, k * 3));
+    toIdx.forEach((j, k) => lineTo.set(ds().pca[j], k * 3));
     lineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(lineCount * 6), 3));
     const pulseCount = reduceMotion ? 0 : lineCount * PULSES_PER_LINE;
     pulseGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pulseCount * 3), 3));
@@ -333,8 +386,8 @@ function vectorSpace() {
     const searching = searchHits.size > 0;
     dimActive = searching || ($('#opt-dim').checked && (pinned >= 0 || activeQuery >= 0));
     searchHits.forEach((i) => highlightSet.add(i));
-    if (pinned >= 0) { highlightSet.add(pinned); movies[pinned].nn.forEach((j) => highlightSet.add(j)); }
-    if (activeQuery >= 0) data.queries[activeQuery].top.forEach((t) => highlightSet.add(t.i));
+    if (pinned >= 0) { highlightSet.add(pinned); ds().nn[pinned].forEach((j) => highlightSet.add(j)); }
+    if (activeQuery >= 0) ds().queries[activeQuery].top.forEach((t) => highlightSet.add(t.i));
   };
   // Writes the color/size buffers in place (no allocation). colour = mix(neutral,
   // genre, colorMix) × dim factor, so the toggle crossfades without moving anything.
@@ -356,7 +409,11 @@ function vectorSpace() {
     geo.attributes.aSize.needsUpdate = true;
     geo.attributes.aGlow.needsUpdate = true;
   };
-  const recolor = () => { refreshHighlights(); applyPointColors(); };
+  const recolor = () => {
+    refreshHighlights(); applyPointColors();
+    // The exploration hint shows only while neither results nor selected movie is open.
+    $('#explore-hint').hidden = !$('#results-block').hidden || !$('#pinned-block').hidden;
+  };
   // Results-panel genre chips follow the colour toggle (names always stay as text).
   const syncPanelChips = () => panelChips.forEach((c) => { c.style.background = colorMixTarget ? c.dataset.color : NEUTRAL_CSS; });
   const pin = (i, fromQuery = -1) => {
@@ -369,12 +426,13 @@ function vectorSpace() {
     $('#results-block').hidden = true;
     if (i < 0) { clearConnections(); ring.visible = false; $('#pinned-block').hidden = true; recolor(); return; }
     const m = movies[i];
-    setLines(m.p, m.nn);
-    ring.position.set(...m.p); ring.visible = true; ring.lookAt(camera.position);
+    const d = ds();
+    setLines(d.pca[i], d.nn[i]);
+    ring.position.set(...d.pca[i]); ring.visible = true; ring.lookAt(camera.position);
     $('#pinned-block').hidden = false;
     $('#pinned').innerHTML = `<b>${escapeHtml(m.t)}${m.y ? ` (${m.y})` : ''}</b><span class="muted small">${m.g.replaceAll('|', ' · ')}</span>
       <p class="muted small" style="margin:.3rem 0">Nearest in ${data.dimensions}-D:</p>
-      <ol>${m.nn.map((j) => `<li>${escapeHtml(movies[j].t)} <span class="muted">(${movies[j].y})</span></li>`).join('')}</ol>
+      <ol>${d.nn[i].map((j) => `<li>${escapeHtml(movies[j].t)} <span class="muted">(${movies[j].y})</span></li>`).join('')}</ol>
       <div class="pin-btns">
         <button class="btn" id="unpin">clear</button>
         ${fromQuery >= 0 ? '<button class="btn ghost" id="backq">← back to results</button>' : ''}
@@ -387,7 +445,7 @@ function vectorSpace() {
     pinned = -1; returnToQuery = -1; ring.visible = false; $('#pinned-block').hidden = true;
     activeQuery = qi;
     document.querySelectorAll('#query-list button').forEach((b, k) => b.classList.toggle('active', k === qi));
-    const q = data.queries[qi];
+    const q = ds().queries[qi];
     marker.position.set(...q.pos); marker.visible = true;
     setLines(q.pos, q.top.map((t) => t.i));
     // Ranked results panel. Similarities come from the exported *full-dimensional*
@@ -424,9 +482,31 @@ function vectorSpace() {
   $('#results-close').addEventListener('click', () => pin(-1));
 
   const ql = $('#query-list');
-  data.queries.forEach((q, i) => {
+  // Compact labels for the precomputed example queries. The full query text is
+  // preserved and shown on hover / keyboard focus / activation (title + aria-label
+  // + the results panel); anything unknown falls back to a truncated version.
+  const Q_SHORT = {
+    'a lonely robot left on an abandoned Earth falls in love': 'Lonely robot',
+    'hackers discover reality is a computer simulation': 'Simulated reality',
+    'a heist crew pulls one last job and it goes wrong': 'Heist',
+    'coming-of-age summer romance in a small town': 'Summer romance',
+    'space opera with a rebellion fighting an evil empire': 'Space rebellion',
+    'serial killer hunted by an FBI profiler': 'FBI profiler',
+  };
+  const qPrev = $('#query-preview');
+  // Query texts are identical between datasets (same model, same input text), so the
+  // buttons are built once; runQuery re-reads the ACTIVE dataset's rankings on click.
+  ds().queries.forEach((q, i) => {
     const b = document.createElement('button');
-    b.textContent = q.text; b.onclick = () => runQuery(i); ql.appendChild(b);
+    b.type = 'button';
+    b.textContent = Q_SHORT[q.text] ?? `${q.text.split(' ').slice(0, 2).join(' ')}…`;
+    b.title = q.text;
+    b.setAttribute('aria-label', q.text);
+    const preview = () => { qPrev.textContent = q.text; };
+    b.addEventListener('mouseenter', preview);
+    b.addEventListener('focus', preview);
+    b.onclick = () => runQuery(i);
+    ql.appendChild(b);
   });
   $('#opt-spin').addEventListener('change', (e) => (controls.autoRotate = e.target.checked));
   $('#opt-dim').addEventListener('change', recolor);
@@ -435,14 +515,14 @@ function vectorSpace() {
     // Crossfade from wherever we currently are, so mid-animation flips stay smooth.
     colorMixFrom = colorMix; colorMixTarget = on ? 1 : 0; colorMixStart = performance.now();
     if (reduceMotion) { colorMix = colorMixTarget; applyPointColors(); }
-    legendSwatches.forEach((sw) => { sw.style.background = on ? sw.dataset.color : NEUTRAL_CSS; });
+    legendSwatches.forEach((sw) => { sw.style.background = sw.dataset.hidden ? 'transparent' : (on ? sw.dataset.color : NEUTRAL_CSS); });
     syncPanelChips();
   });
 
   // Title search: highlights matches (dims the rest) and lists the best ones.
   const norm = (s) => s.normalize('NFD').replace(/\p{M}/g, '').toLowerCase();
   const titles = movies.map((m) => norm(m.t));
-  const searchInput = $('#space-search'), searchStatus = $('#search-status'), searchResults = $('#search-results');
+  const searchInput = $('#space-search'), searchStatus = $('#search-status'), searchResults = $('#search-results'), searchClear = $('#search-clear');
   const runSearch = () => {
     const q = norm(searchInput.value.trim());
     searchResults.innerHTML = '';
@@ -451,7 +531,8 @@ function vectorSpace() {
       recolor(); return;
     }
     const found = [];
-    for (let i = 0; i < n; i++) if (titles[i].includes(q)) found.push(i);
+    const pres = presentOf[dsName]; // search only titles the active dataset actually has
+    for (let i = 0; i < n; i++) if (pres[i] && titles[i].includes(q)) found.push(i);
     found.sort((a, b) => (titles[b].startsWith(q) - titles[a].startsWith(q)) || movies[b].n - movies[a].n);
     searchHits = new Set(found);
     searchStatus.textContent = found.length ? `${fmt(found.length)} match${found.length === 1 ? '' : 'es'}` : 'no matches';
@@ -464,11 +545,66 @@ function vectorSpace() {
     recolor();
   };
   let searchTimer;
-  searchInput.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 120); });
+  searchInput.addEventListener('input', () => { searchClear.hidden = !searchInput.value; clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 120); });
   searchInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { searchInput.value = ''; runSearch(); }
+    if (e.key === 'Escape') { searchInput.value = ''; searchClear.hidden = true; runSearch(); }
     if (e.key === 'Enter') searchResults.querySelector('button')?.click();
   });
+  searchClear.onclick = () => { searchInput.value = ''; searchClear.hidden = true; runSearch(); };
+
+  // ---- Embedding-input selector --------------------------------------------------------
+  // Switching datasets swaps PCA coordinates + index buffer + legend + counts. Camera,
+  // controls, colour crossfade, filters and query texts are never touched; the switch
+  // is instantaneous (no morphing). Absent movies are excluded from the index buffer,
+  // so they are neither drawn nor raycast — no artificial coordinates, no NaN, no
+  // invisible points parked outside the scene.
+  const dsNote = $('#ds-note'), dsIndicator = $('#ds-indicator');
+  const applyDataset = (name) => {
+    dsName = name;
+    const d = ds();
+    const pres = presentOf[name];
+    // Refill positions for present movies. Absent slots keep whatever they held, but
+    // the index buffer excludes them so they never render or raycast; both datasets
+    // fit the unit cube, so the bounding sphere stays sane either way.
+    d.pca.forEach((p, i) => { if (p) pos.set(p, i * 3); });
+    geo.attributes.position.needsUpdate = true;
+    geo.computeBoundingSphere();
+    rebuildIndex(); // present + not legend-hidden movies only
+    // Counts, variance and the active-input indicator — all per dataset.
+    $('#space-count').textContent = fmt(d.count);
+    const varPct = (d.explainedVariance.reduce((a, b) => a + b, 0) * 100).toFixed(1);
+    $('#space-var').textContent = varPct + '%';
+    // Compact badge over the canvas; the full explanation lives in the sidebar.
+    dsIndicator.textContent = `${name === 'full' ? 'Full metadata' : 'Content only'} · PCA ${varPct}%`;
+    // Dataset statistics (left sidebar) — every value reflects the ACTIVE dataset.
+    $('#stat-movies').textContent = fmt(d.count);
+    $('#stat-var').textContent = varPct + '%';
+    $('#stat-dims').textContent = fmt(data.dimensions);
+    // Short readable model name in the tile; the full identifier stays in the tooltip.
+    const modelTile = $('#stat-model');
+    modelTile.textContent = data.model.replace('-embedding', '').replace(/:(\d+)b$/i, ' $1B').replace(/^qwen/i, 'Qwen');
+    modelTile.title = data.model;
+    $('#ds-desc').textContent = name === 'full'
+      ? 'Title, year, genres, tags and overview — the production input.'
+      : 'Title and overview only — no structured metadata.';
+    buildLegend(genreCountOf[name]);
+    // Re-run the active interaction so lines/panel/tooltip match the new dataset.
+    // A pinned movie wins; if it is absent from the new dataset, clear it and say why.
+    dsNote.hidden = true;
+    if (pinned >= 0) {
+      if (pres[pinned]) pin(pinned, returnToQuery);
+      else {
+        const t = movies[pinned].t;
+        pin(-1);
+        dsNote.textContent = `“${t}” has no overview, so it has no content-only embedding — pin cleared.`;
+        dsNote.hidden = false;
+      }
+    } else if (activeQuery >= 0) runQuery(activeQuery);
+    runSearch(); // refresh hit counts and result list for the new membership
+  };
+  document.querySelectorAll('input[name="ds-input"]').forEach((r) =>
+    r.addEventListener('change', () => { if (r.checked) applyDataset(r.value); }));
+  applyDataset(dsName); // initial state
 
   renderer.domElement.addEventListener('pointermove', (e) => {
     const r = renderer.domElement.getBoundingClientRect();
@@ -489,9 +625,29 @@ function vectorSpace() {
   const setFullscreen = (on) => {
     wrap.classList.toggle('fullscreen', on);
     document.body.classList.toggle('space-fullscreen', on);
+    $('#tb-fullscreen').setAttribute('aria-pressed', String(on));
   };
   renderer.domElement.addEventListener('dblclick', () => setFullscreen(!wrap.classList.contains('fullscreen')));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setFullscreen(false); });
+
+  // Floating toolbar: reset view, presentation mode, sidebar collapse/expand.
+  // On narrow layouts the sidebars are drawers, so the same buttons toggle the
+  // show-* classes instead of hide-* (the CSS decides which model applies).
+  const camHome = camera.position.clone(), targetHome = controls.target.clone();
+  const resetView = () => { camera.position.copy(camHome); controls.target.copy(targetHome); controls.update(); };
+  const mobileLayout = () => matchMedia('(max-width: 940px)').matches;
+  const togglePanel = (btn, side) => {
+    const hideCls = `hide-${side}`, showCls = `show-${side}`;
+    const open = mobileLayout() ? wrap.classList.contains(showCls) : !wrap.classList.contains(hideCls);
+    if (mobileLayout()) wrap.classList.toggle(showCls, !open);
+    else wrap.classList.toggle(hideCls, open);
+    btn.setAttribute('aria-pressed', String(!open));
+  };
+  $('#tb-reset').onclick = resetView;
+  $('#opt-reset').onclick = resetView;
+  $('#tb-fullscreen').onclick = () => setFullscreen(!wrap.classList.contains('fullscreen'));
+  $('#tb-left').onclick = (e) => togglePanel(e.currentTarget, 'left');
+  $('#tb-right').onclick = (e) => togglePanel(e.currentTarget, 'right');
 
   const resize = () => {
     const w = host.clientWidth, h = host.clientHeight;
@@ -541,6 +697,75 @@ function vectorSpace() {
     requestAnimationFrame(render);
   };
   render();
+}
+
+// ---------------------------------------------------------------- 05 results
+// Genre-discovery benchmark, rendered from docs/data/genre-discovery.json — nothing
+// is hard-coded. The chart compares the EXACT full-dimensional neighbour search with
+// the same search in the PCA-reduced 3-D view. DiskANN stays illustrative: this repo
+// creates no index, so no ANN measurements exist to show (and none are invented).
+function resultsSection() {
+  // The init loop's try/catch cannot see promise rejections — catch here instead.
+  loadResults().catch((err) => console.error('resultsSection failed:', err));
+}
+
+async function loadResults() {
+  const svg = $('#results-chart');
+  if (!svg) return;
+  const bench = await fetch('data/genre-discovery.json', { cache: 'no-cache' }).then((r) => r.json());
+  const by = (name) => bench.datasets.find((d) => d.name === name);
+  const full = by('fullMetadata'), sub = by('fullMetadataSubset'), content = by('contentOnly');
+  const pct = (v) => `${(v * 100).toFixed(1)}%`;
+  const MONO = 'ui-monospace, Menlo, monospace';
+
+  // --- grouped bar chart: purity@k, exact (1998-d) vs PCA 3-D, + baseline line ---
+  const ks = bench.kValues;
+  const W = 720, H = 300, PL = 46, PR = 12, PT = 16, PB = 36;
+  const plotW = W - PL - PR, plotH = H - PT - PB;
+  const maxV = Math.max(...ks.map((_, ki) => Math.max(full.purity[ki], full.purityPca[ki])), full.baseline.firstGenre) * 1.15;
+  const y = (v) => PT + plotH - (plotH * v) / maxV;
+  const groupW = plotW / ks.length, barW = 34;
+  let s = '';
+  for (const f of [0.25, 0.5, 0.75, 1]) {
+    const v = maxV * f, yy = y(v);
+    s += `<line x1="${PL}" y1="${yy}" x2="${W - PR}" y2="${yy}" stroke="#273043" stroke-width="1" stroke-dasharray="3 4"/>`;
+    s += `<text x="${PL - 8}" y="${yy + 3}" text-anchor="end" font-size="10" fill="#8b94a7" font-family="${MONO}">${Math.round(v * 100)}%</text>`;
+  }
+  ks.forEach((k, ki) => {
+    const x0 = PL + groupW * ki + groupW / 2;
+    [[full.purity[ki], 'b-exact', 'exact (1998-d)'], [full.purityPca[ki], 'b-pca', 'PCA 3-D']].forEach(([v, cls, label], bi) => {
+      const bx = x0 + (bi === 0 ? -barW - 3 : 3), vy = y(v);
+      s += `<rect class="${cls}" x="${bx}" y="${vy}" width="${barW}" height="${PT + plotH - vy}" rx="3"><title>${label} purity@${k}: ${pct(v)}</title></rect>`;
+      s += `<text x="${bx + barW / 2}" y="${vy - 5}" text-anchor="middle" font-size="10" fill="#c6cddb" font-family="${MONO}">${pct(v)}</text>`;
+    });
+    s += `<text x="${x0}" y="${H - 12}" text-anchor="middle" font-size="11" fill="#8b94a7" font-family="${MONO}">k=${k}</text>`;
+  });
+  s += `<line x1="${PL}" y1="${y(full.baseline.firstGenre)}" x2="${W - PR}" y2="${y(full.baseline.firstGenre)}" stroke="#f6ad55" stroke-width="1.5" stroke-dasharray="6 5"><title>random baseline: ${pct(full.baseline.firstGenre)}</title></line>`;
+  svg.innerHTML = s;
+
+  // --- key-results table: A-full / A-subset / B, one row per metric --------------
+  const rows = [
+    ['titles', (d) => fmt(d.count)],
+    ['purity@10 (1998-d cosine)', (d) => pct(d.purity[2])],
+    ['any-shared-genre@10', (d) => pct(d.any[2])],
+    ['mean Jaccard@10', (d) => d.jaccard[2].toFixed(3)],
+    ['PCA variance (3 dims)', (d) => pct(d.cumulativeVariance[2])],
+    ['neighbour preservation@10', (d) => pct(d.preservation[0])],
+    ['random baseline (first genre)', (d) => pct(d.baseline.firstGenre)],
+  ];
+  $('#results-table tbody').innerHTML = rows
+    .map(([label, f]) => `<tr><td>${label}</td><td>${f(full)}</td><td>${f(sub)}</td><td>${f(content)}</td></tr>`)
+    .join('');
+
+  // --- prose spans: every figure in the "what the numbers say" card --------------
+  const set = (id, v) => { const e = $(id); if (e) e.textContent = v; };
+  set('#res-gen-at', bench.generatedAt ? bench.generatedAt.slice(0, 10) : '–');
+  set('#res-purity10', pct(full.purity[2]));
+  set('#res-baseline', pct(full.baseline.firstGenre));
+  set('#res-pca-var', pct(full.cumulativeVariance[2]));
+  set('#res-pca-purity10', pct(full.purityPca[2]));
+  const paired = bench.pairedComparison?.purity?.[2]?.mean;
+  set('#res-paired-diff', paired == null ? '–' : `${paired < 0 ? '−' : '+'}${Math.abs(paired * 100).toFixed(1)} pp`);
 }
 
 // ---------------------------------------------------------------- 03 distance playground

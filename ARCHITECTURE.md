@@ -209,6 +209,27 @@ it back to the ledger. Pilot = 200 movies, stratified by first genre (seed 42, l
 allocation), run with `dotnet run -- experiment-embed --pilot`; the full pass (every movie with a
 non-empty overview) runs only after the pilot findings are reviewed.
 
+### Phase 5 benchmark (`experiment-eval`)
+
+`dotnet run -- experiment-eval` compares three datasets quantitatively and writes
+`docs/data/genre-discovery.json`: Experiment A on the full corpus, Experiment A restricted to
+the exact movie ids of B (apples-to-apples), and Experiment B. Per dataset:
+
+* **genre purity@k** (k = 1, 5, 10, 20) — fraction of a movie's k nearest neighbours (cosine,
+  1998-d, self excluded) whose *first* genre matches; the same rule as the 3-D colouring.
+* **multi-label agreement** — any-shared-genre rate and mean genre-set Jaccard.
+* **PCA-3-D** — purity over euclidean neighbours of the projected points, plus
+  **neighbour preservation**@10/20 = |top-k(1998-d) ∩ top-k(PCA)| / k.
+* per-PC **explained variance** + cumulative, **per-genre purity**@10, a first-genre
+  **confusion matrix** over top-10 edges, and an exact **random baseline** from the corpus's
+  actual genre distribution.
+* **95% bootstrap CIs** (1000 resamples over per-movie values, seed 7).
+
+Neighbours are computed row-by-row with bounded heaps — the n×n distance matrix is never
+materialised. PCA reuses the shared `Services/Pca.cs` implementation that the visualisation
+export also uses, so benchmark and 3-D view reduce the space identically. Genre labels are
+used only here; they never influenced how Experiment B's vectors were generated.
+
 ### Dual-dataset visualisation (planned — after the full run + benchmark)
 
 Once Experiment B exists, the 3-D page gets an **"Embedding input"** radio selector at the very
@@ -241,8 +262,11 @@ Services/OverviewProviders.cs      IOverviewProvider: TMDB (key) and Wikipedia (
 Services/EnrichService.cs          parallel, resumable overview fetching
 Services/EmbedService.cs           document text composition, batched Ollama embedding
 Services/RecommendationService.cs  search / similar / for-user LINQ queries
+Services/Pca.cs                       shared PCA (power iteration, seeded) — used by both the
+                                      viz export and the benchmark, so reductions are identical
 Services/VizExportService.cs       PCA (1998→3) + exact neighbours + sample queries → docs/data/movies.json
 Services/GenreDiscoveryService.cs  experiment B: content-only embeddings → gitignored binary cache (section 6)
+Services/GenreDiscoveryBenchmark.cs  Phase 5 A/B metrics → docs/data/genre-discovery.json (section 6)
 Migrations/                        EF Core migrations (schema as code)
 docker-compose.yml                 SQL Server 2025, shared volume with ../vector-search-ef
 docs/                              static explainer site (three.js + SVG, no build step)
