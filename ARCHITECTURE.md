@@ -230,10 +230,9 @@ materialised. PCA reuses the shared `Services/Pca.cs` implementation that the vi
 export also uses, so benchmark and 3-D view reduce the space identically. Genre labels are
 used only here; they never influenced how Experiment B's vectors were generated.
 
-### Dual-dataset visualisation (planned — after the full run + benchmark)
+### Dual-dataset visualisation (implemented)
 
-Once Experiment B exists, the 3-D page gets an **"Embedding input"** radio selector at the very
-top of the sidebar (above *Find a title*):
+The 3-D page has an **"Embedding input"** radio selector at the top of the sidebar:
 
 1. **Full metadata** — title + year + genres + tags + overview (Experiment A)
 2. **Content only** — title + overview (Experiment B)
@@ -241,15 +240,26 @@ top of the sidebar (above *Find a title*):
 Both datasets use the same qwen3-embedding:8b model; the comparison is embedding *input* only —
 no model switching. Per dataset, `VizExportService` precomputes PCA coordinates, explained
 variance, exact neighbours, sample-query rankings + similarities and query-marker positions;
-switching updates all of them instantly (no morphing required) while preserving camera
-orientation, zoom and the pinned movie (its neighbour lines re-point into the new dataset).
-Genre assignments and colours are identical across datasets (same MovieIds), and the
-*Show genre colours* checkbox stays independent of the selector. The export keeps one shared
-movie-metadata block plus separate per-dataset blocks (no unnecessary duplication), exposes
-**no raw embedding vectors**, and adds no backend — the site stays static. A visible indicator
-shows the active embedding input and the retained PCA variance.
+switching updates all of them instantly while preserving camera orientation, zoom and the pinned
+movie (its neighbour lines re-point into the new dataset). Genre assignments and colours are
+identical across datasets (same MovieIds), and the colour-mode control stays independent of the
+selector. The export keeps one shared movie-metadata block plus separate per-dataset blocks,
+exposes **no raw embedding vectors**, and adds no backend — the site stays static. A visible
+indicator shows the active embedding input and the retained PCA variance.
 Note: Experiment B covers only the 15,992 movies with a non-empty overview, so the
-content-only view plots a subset of the full-metadata view's 16,287 points.
+content-only view plots a subset of the full-metadata view's 16,287 points; the benchmark's
+matched population is exactly those 15,992 titles.
+
+### Website tests and deployment
+
+`tools/cdp-verify.mjs` drives the page over CDP (Chrome, `?debug=1`) and asserts ~140 checks:
+hero cloud frames, chart series, dataset switches, colour modes, playground/matrix/vector-bar
+demos, the four guided experiments (state, captions, resets, the E2 "points never move"
+invariant), uniform point size, responsive layouts, reduced-motion behaviour and console-error
+freedom. The site deploys to **Azure Static Web Apps** —
+**https://salmon-bush-013709d03.3.azurestaticapps.net/** — via
+`.github/workflows/azure-static-web-apps-salmon-bush-*.yml` (deploy target `app` = `docs`) on
+every push to `main`.
 
 ## 7. Code map
 
@@ -269,7 +279,8 @@ Services/GenreDiscoveryService.cs  experiment B: content-only embeddings → git
 Services/GenreDiscoveryBenchmark.cs  Phase 5 A/B metrics → docs/data/genre-discovery.json (section 6)
 Migrations/                        EF Core migrations (schema as code)
 docker-compose.yml                 SQL Server 2025, shared volume with ../vector-search-ef
-docs/                              static explainer site (three.js + SVG, no build step)
+docs/                              interactive website (three.js + Canvas/SVG, no build step)
+tools/cdp-verify.mjs               CDP test harness for the website (~140 assertions)
 ```
 
 ```mermaid

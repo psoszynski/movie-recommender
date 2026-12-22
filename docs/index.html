@@ -7,6 +7,7 @@
 <meta name="description" content="A semantic movie & TV recommender built end to end: embeddings with Ollama or Azure AI Foundry, vector storage in SQL Server 2025, exact search with VECTOR_DISTANCE, and a measured genre-discovery benchmark. Built on real data from the movie-recommender repo.">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0e14'/%3E%3Ccircle cx='11' cy='12' r='3.2' fill='%237c9cff'/%3E%3Ccircle cx='21.5' cy='9.5' r='2.1' fill='%234fd1c5'/%3E%3Ccircle cx='16' cy='21.5' r='2.6' fill='%23f6e05e'/%3E%3C/svg%3E">
 <script type="importmap">
 {
   "imports": {
@@ -17,48 +18,70 @@
 </script>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 
 <!-- ============================================================ sticky top bar -->
 <header class="topbar">
   <a class="brand" href="#top">◈ movie-recommender</a>
   <nav class="topnav" aria-label="Page sections">
-    <a href="#problem">Problem</a>
-    <a href="#data">Data</a>
-    <a href="#approach">Approach</a>
+    <a href="#question">Question</a>
+    <a href="#meaning">Meaning</a>
+    <a href="#search">Search</a>
     <a href="#universe">Universe</a>
-    <a href="#results">Results</a>
-    <a href="#conclusion">Conclusion</a>
+    <a href="#findings">Findings</a>
+    <a href="#mystery">Mystery</a>
+    <a href="#lessons">Lessons</a>
   </nav>
+  <details class="topnav-menu">
+    <summary aria-label="Page sections">Sections ▾</summary>
+    <nav class="topnav-menu-nav" aria-label="Page sections (compact menu)">
+      <a href="#question">Question</a>
+      <a href="#meaning">Meaning</a>
+      <a href="#search">Search</a>
+      <a href="#universe">Universe</a>
+      <a href="#findings">Findings</a>
+      <a href="#mystery">Mystery</a>
+      <a href="#lessons">Lessons</a>
+      <a href="#conclusion">Conclusion</a>
+    </nav>
+  </details>
   <a class="btn topbar-cta" href="https://github.com/psoszynski/movie-recommender" target="_blank" rel="noopener">GitHub ↗</a>
 </header>
 
 <!-- ============================================================ hero -->
 <section class="hero" id="top">
-  <div class="hero-inner">
-    <p class="eyebrow">.NET 11 · EF Core 11 · SQL Server 2025 · Ollama / Azure AI Foundry</p>
-    <h1>A semantic movie recommender, <em>end&nbsp;to&nbsp;end</em></h1>
-    <p class="lede">
-      Find <span data-count>16,287</span> movies and TV series by <em>meaning</em>, not keywords:
-      embeddings generated with Ollama (or Azure AI Foundry), stored as <code>vector(1998)</code>
-      columns in SQL Server, and ranked with <code>VECTOR_DISTANCE</code> — one engine, one query,
-      relational filters included.
-    </p>
-    <a class="btn hero-cta" href="#universe">Explore the universe ↓</a>
-    <div class="hero-stats">
-      <div><b data-count>16,287</b><span>titles embedded</span></div>
-      <div><b data-dims>1998</b><span>dimensions each</span></div>
-      <div><b>98%</b><span>with plot overviews</span></div>
+  <div class="hero-inner hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow">.NET 11 · EF Core 11 · SQL Server 2025 · Ollama / Azure AI Foundry</p>
+      <h1>What does a machine see when it reads <span data-count>16,287</span> titles?</h1>
+      <p class="lede">An interactive exploration of semantic search, neural embeddings and the
+         unexpected patterns hidden inside movie descriptions.</p>
+      <div class="hero-cta-row">
+        <a class="btn hero-cta" href="#universe">Explore the universe ↓</a>
+        <a class="btn ghost hero-cta" href="#findings">Discover the findings</a>
+        <a class="btn ghost hero-cta" href="https://github.com/psoszynski/movie-recommender" target="_blank" rel="noopener">View source ↗</a>
+      </div>
+      <div class="hero-stats">
+        <div><b data-count>16,287</b><span>titles embedded</span></div>
+        <div><b data-dims>1998</b><span>dimensions each</span></div>
+        <div><b>98%</b><span>with plot overviews</span></div>
+      </div>
     </div>
+    <figure class="hero-cloud-wrap">
+      <canvas id="hero-cloud" aria-hidden="true"></canvas>
+      <figcaption class="muted small">The real vector space, PCA-projected to three dimensions and
+         slowly rotating — a sampled preview of the coordinates you explore below.</figcaption>
+    </figure>
   </div>
 </section>
 
-<main>
+<main id="main">
 
-<!-- ============================================================ 01 problem -->
-<section id="problem" class="section">
+<!-- ============================================================ 01 question -->
+<section id="question" class="section">
   <div class="section-head">
     <span class="step">01</span>
-    <h2>The problem: keywords miss meaning</h2>
+    <h2>How do you find a movie you cannot remember?</h2>
     <p>Ask a keyword search for <em>“a lonely robot falls in love”</em> and it returns nothing — no
        title contains those words. Ask a human and you get <em>WALL·E</em>. The intent is there; the
        words aren't. A recommender has to bridge that gap for every possible phrasing.</p>
@@ -69,8 +92,6 @@
         <li><b>Paraphrase &amp; synonyms</b> — “flick”, “film” and “movie” are the same thing; <code>LIKE</code> sees three.</li>
         <li><b>Intent spans metadata</b> — genre filters can't express “something warm for a rainy Sunday”.</li>
         <li><b>Every phrasing is a query</b> — keyword search needs the catalogue's vocabulary; users bring their own.</li>
-        <li><b>The fix is geometric</b> — embed each text as a vector; similar meanings point in similar directions.</li>
-        <li><b>Then it's just SQL</b> — embed the query, rank by cosine distance, filter relationally: one engine, one transaction.</li>
       </ul>
     </div>
     <div class="card num-card">
@@ -87,13 +108,95 @@
   </div>
 </section>
 
-<!-- ============================================================ 02 data -->
-<section id="data" class="section">
+<!-- ============================================================ 02 meaning -->
+<section id="meaning" class="section">
   <div class="section-head">
     <span class="step">02</span>
-    <h2>The data: text in, vectors stored</h2>
-    <p>Every title becomes one row with one vector column beside the fields you already filter on.
-       The pipeline is resumable and re-embeds only what changed.</p>
+    <h2>How does a machine represent meaning?</h2>
+    <p>An embedding model turns any text into a list of numbers — a direction in high-dimensional
+       space — such that texts with similar meanings point in similar directions. Nothing is stored
+       about “romance” or “robots”; the geometry <em>is</em> the representation.</p>
+  </div>
+  <div class="cols-2">
+    <div class="prose">
+      <ul class="facts">
+        <li><b>One model, one input</b> — every title is composed into a single human-readable
+            document: title, year, genres, top tags, overview.</li>
+        <li><b>Meaning = direction</b> — cosine similarity compares directions, not words, so
+            paraphrases land close together.</li>
+        <li><b>1,998 numbers per title</b> — MRL-truncated from the model's native 4096 to fit
+            SQL Server's float32 vector ceiling.</li>
+        <li><b>Symmetric on purpose</b> — documents and queries use the same plain text; qwen3
+            needs no task prefixes.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>The exact text the model sees</h3>
+      <p class="muted small">Stored per row (<code>EmbeddingText</code>) so any match can be explained:</p>
+<pre><code><span class="c">// EmbedService.BuildDocumentText — the real source</span>
+sb.Append(m.Title);                          <span class="c">// "Toy Story (1995)"</span>
+if (m.Year is int y) sb.Append(<span class="s">" ("</span>).Append(y).Append(<span class="s">')'</span>);
+if (m.Genres.Length > 0) sb.Append(<span class="s">". Genres: "</span>)…
+if (tags.Length > 0) sb.Append(<span class="s">". Tags: "</span>)…
+if (!string.IsNullOrWhiteSpace(m.Overview))
+    sb.Append(<span class="s">". "</span>).Append(m.Overview);</code></pre>
+      <p class="muted small">The same composition for every title — the vector is its geometry.</p>
+    </div>
+  </div>
+  <details class="impl-details">
+    <summary>Look inside a real vector: the 1,998 numbers behind one title</summary>
+    <div class="card">
+      <div class="emb-row">
+        <div class="emb-pick-wrap">
+          <label for="embed-pick">Featured title</label>
+          <select id="embed-pick" class="search-input"></select>
+        </div>
+        <svg id="embed-flow" viewBox="0 0 120 160" aria-hidden="true"></svg>
+      </div>
+      <p id="embed-text" class="muted small emb-text"></p>
+      <svg id="embed-bars" viewBox="0 0 1998 120" role="img" aria-label="Bar chart of the 1,998 components of the selected title's embedding vector: positive components rise above the axis, negative components fall below it"></svg>
+      <p id="embed-tail" class="muted small"></p>
+    </div>
+  </details>
+
+  <details class="impl-details">
+    <summary>Implementation: one interface, two providers (Ollama ↔ Azure AI Foundry)</summary>
+    <div class="cols-2">
+      <div class="card">
+        <h3>Provider-neutral injection</h3>
+<pre><code><span class="c">// Program.cs — swapping providers is this one line</span>
+builder.Services.AddSingleton&lt;IEmbeddingGenerator&lt;string,
+    Embedding&lt;float&gt;&gt;&gt;(
+    _ => <span class="k">new</span> OllamaApiClient(<span class="k">new</span> Uri(AppSettings.OllamaUrl),
+        EmbeddingConfig.ModelName));</code></pre>
+        <p class="muted small"><code>IEmbeddingGenerator</code> comes from
+           <code>Microsoft.Extensions.AI</code>; an Azure AI Foundry client implements the same
+           interface.</p>
+      </div>
+      <div class="card">
+        <h3>Dimensions and prefixes</h3>
+<pre><code>private static readonly EmbeddingGenerationOptions Options = <span class="k">new</span>()
+{
+    <span class="c">// qwen3-embedding:8b natively emits 4096-d; Ollama</span>
+    <span class="c">// truncates + re-normalises to the MRL prefix</span>
+    Dimensions = EmbeddingConfig.Dimensions, <span class="c">// 1998</span>
+};
+<span class="c">// DocumentPrefix = QueryPrefix = "" (symmetric model)</span></code></pre>
+        <p class="muted small">Skipping <code>Dimensions</code> would return 4096-d vectors and fail
+           the column's dimension check.</p>
+      </div>
+    </div>
+  </details>
+</section>
+
+<!-- ============================================================ 03 search -->
+<section id="search" class="section">
+  <div class="section-head">
+    <span class="step">03</span>
+    <h2>How do we measure similarity and search vectors?</h2>
+    <p>Two questions, one engine: what does “close” mean between two vectors, and how does a
+       relational database answer “the closest thousands” with meaning and filters in a single
+       pass? The pipeline is resumable and re-embeds only what changed.</p>
   </div>
 
   <div class="card pipeline-card">
@@ -108,6 +211,31 @@
     </div>
   </div>
 
+  <div class="cols-2 kw-sem">
+    <div class="card">
+      <h3>Keyword search <span class="pill">words</span></h3>
+<pre><code><span class="c">-- only the exact words you typed</span>
+<span class="k">SELECT</span> Title <span class="k">FROM</span> Movies
+<span class="k">WHERE</span> Title <span class="k">LIKE</span> <span class="s">'%lonely robot%'</span>;
+<span class="c">-- 0 rows: no title contains those words</span></code></pre>
+    </div>
+    <div class="card">
+      <h3>Semantic search <span class="pill">meaning</span></h3>
+<pre><code><span class="c">-- embed the question once, rank by distance</span>
+<span class="k">SELECT</span> Title,
+       EF.Functions.<span class="k">VectorDistance</span>(<span class="s">"cosine"</span>,
+           m.Embedding!.Value, query) <span class="k">AS</span> d
+<span class="k">FROM</span> Movies m
+<span class="k">ORDER BY</span> d;
+<span class="c">-- WALL·E (2008) ranks first</span></code></pre>
+    </div>
+  </div>
+  <p class="muted small">Both are ordinary SQL. The first compares strings; the second compares
+     directions in 1,998-dimensional space — and <code>WHERE</code> filters (year, genre, media
+     type) ride along in the same pass.</p>
+
+  <details class="impl-details">
+    <summary>Implementation details: sources, schema and embedding config</summary>
   <div class="cols-3">
     <div class="card">
       <h3>Sources</h3>
@@ -122,14 +250,19 @@
       <h3>Schema</h3>
 <pre><code><span class="c">-- what the EF migration created</span>
 <span class="k">CREATE TABLE</span> Movies (
-  MovieId     <span class="t">int</span>          <span class="k">PRIMARY KEY</span>,
-  Title       <span class="t">nvarchar</span>(300) <span class="k">NOT NULL</span>,
-  Year        <span class="t">int</span>          <span class="k">NULL</span>,
-  Genres      <span class="t">nvarchar</span>(200) <span class="k">NOT NULL</span>,
-  AvgRating   <span class="t">float</span>        <span class="k">NULL</span>,
-  RatingCount <span class="t">int</span>          <span class="k">NULL</span>,
-  Overview    <span class="t">nvarchar</span>(max) <span class="k">NULL</span>,
-  Embedding   <span class="t">vector</span>(<span class="n">1998</span>)  <span class="k">NULL</span> <span class="c">-- 7,992 bytes</span>
+  MovieId        <span class="t">int</span>           <span class="k">PRIMARY KEY</span>,
+  Title          <span class="t">nvarchar</span>(300) <span class="k">NOT NULL</span>,
+  Year           <span class="t">int</span>           <span class="k">NULL</span>,
+  Genres         <span class="t">nvarchar</span>(200) <span class="k">NOT NULL</span>,
+  TmdbId         <span class="t">int</span>           <span class="k">NULL</span>,
+  MediaType      <span class="t">nvarchar</span>(10)  <span class="k">NOT NULL</span> <span class="k">DEFAULT</span> <span class="s">'movie'</span>,
+  Source         <span class="t">nvarchar</span>(20)  <span class="k">NOT NULL</span> <span class="k">DEFAULT</span> <span class="s">'movielens'</span>,
+  Overview       <span class="t">nvarchar</span>(max) <span class="k">NULL</span>,
+  AvgRating      <span class="t">float</span>         <span class="k">NULL</span>,
+  RatingCount    <span class="t">int</span>           <span class="k">NOT NULL</span>,
+  EmbeddingText  <span class="t">nvarchar</span>(max) <span class="k">NULL</span> <span class="c">-- exact text embedded</span>,
+  EmbeddingModel <span class="t">nvarchar</span>(100) <span class="k">NULL</span>,
+  Embedding      <span class="t">vector</span>(<span class="n">1998</span>)  <span class="k">NULL</span> <span class="c">-- 7,992 bytes</span>
 );</code></pre>
     </div>
     <div class="card">
@@ -138,21 +271,16 @@
         <li><b>qwen3-embedding:8b</b> via Ollama — or any <code>IEmbeddingGenerator</code> (Azure AI Foundry) behind the same interface.</li>
         <li><b>1998 dimensions</b> — MRL-truncated from the model's native 4096 to fit the float32 column ceiling.</li>
         <li><b>Symmetric</b> — no <code>search_document:</code> / <code>search_query:</code> prefixes; plain text for documents and queries alike.</li>
-        <li><b>~5 titles/s</b> on an M-series Mac — a full pass takes ~50 min; only changed text is re-embedded.</li>
+        <li><b>≈5 titles/s</b> — an estimate from an M-series Mac run; a full pass ≈55 min.
+            Only changed text is re-embedded.</li>
       </ul>
     </div>
   </div>
-</section>
+  </details>
 
-<!-- ============================================================ 03 approach -->
-<section id="approach" class="section">
-  <div class="section-head">
-    <span class="step">03</span>
-    <h2>The approach: exact search — and two very different “approximates”</h2>
-    <p>“Approximate” gets used for two unrelated ideas. This project touches both, and keeps them
-       apart: a <b>lossy projection</b> that makes the space visible, and an <b>index structure</b>
-       that would make queries fast at scale.</p>
-  </div>
+  <p>“Approximate” gets used for two unrelated ideas. This project touches both, and keeps them
+     apart: a <b>lossy projection</b> that makes the space visible, and an <b>index structure</b>
+     that would make queries fast at scale.</p>
 
   <div class="approach-grid">
     <div class="card approach-card">
@@ -169,7 +297,7 @@
       <h3>Approximate — two different things</h3>
       <p><b>1 · PCA → 3-D projection.</b> A lossy change of basis that makes 1998 dimensions visible
          to a human eye. Neighbours found in that view are only approximate neighbours of the original
-         space — quantified against the exact search in <a href="#results">§05</a>. It is not an index
+         space — quantified against the exact search in <a href="#findings">§05</a>. It is not an index
          and speeds nothing up.</p>
       <p><b>2 · ANN indexing (DiskANN).</b> A navigable graph structure that trades a tunable slice of
          recall for sub-linear query cost at scale. A preview feature in SQL Server 2025 —
@@ -185,17 +313,64 @@
     (DiskANN) — a storage structure for speed at scale; this repo does not enable it, so it carries
     <b>no measurements</b> here.
   </div>
+
+  <details class="impl-details">
+    <summary>Play with the metric: two vectors and the angle between them (illustrative 2-D)</summary>
+    <div class="card">
+      <svg id="dist-svg" viewBox="0 0 420 420" role="img" aria-label="Interactive plane holding two draggable vectors, the angle between them and the unit circle"></svg>
+      <div class="play-read">
+        <div><b id="m-sim">–</b><span>cosine similarity</span></div>
+        <div><b id="m-cos">–</b><span>cosine distance</span></div>
+        <div><b id="m-dot">–</b><span>dot product</span></div>
+        <div><b id="m-euc">–</b><span>euclidean distance</span></div>
+        <div><b id="m-la">–</b><span>magnitude |a|</span></div>
+        <div><b id="m-lb">–</b><span>magnitude |b|</span></div>
+      </div>
+      <p id="m-guard" class="muted small" hidden>One vector has collapsed to zero length: its direction —
+         and therefore its cosine similarity — is undefined. Drag the handle out again.</p>
+      <p class="muted small">An illustrative 2-D slice, so an angle is actually visible. Your real vectors
+         have 1,998 dimensions; every formula on this card carries over unchanged.</p>
+    </div>
+  </details>
+
+  <details class="impl-details">
+    <summary>The same metric on four real vectors: a cosine matrix</summary>
+    <div class="card">
+      <div id="cos-matrix" class="cos-matrix" role="img" aria-label="Four by four matrix of cosine distances between the four featured movie vectors, computed from their stored 1,998-dimensional embeddings"></div>
+      <p class="muted small">Cosine distance (1 − similarity) between the stored 1,998-d vectors of four
+         featured titles. Darker cell = closer in meaning; the diagonal is 0.000 by construction.
+         These are the same vectors §02 shows component by component.</p>
+    </div>
+  </details>
 </section>
 
 <!-- ============================================================ 04 universe -->
 <section id="universe" class="section wide">
   <div class="section-head">
     <span class="step">04</span>
-    <h2>The movie universe</h2>
+    <h2>Explore the Movie Universe</h2>
     <p>Every point below is one of the <b id="space-count">16,287</b> movies and TV series in this recommender
        (MovieLens titles plus newer movies and series from TMDB). Their 1998-dimensional vectors were squashed to 3-D with PCA so you can see them.
        <b>Type</b> a title to find it, <b>drag</b> to orbit, <b>scroll</b> to zoom, <b>hover</b> a point, <b>click</b> to pin it and see its true
        nearest neighbours. <b>Double-click</b> to go full screen (and again, or <kbd>Esc</kbd>, to come back).</p>
+  </div>
+
+  <div class="exp-strip" id="exp-strip">
+    <p class="exp-kicker">Try it yourself — four guided experiments configure the universe below in one click</p>
+    <div class="exp-chips" role="group" aria-label="Guided experiments">
+      <button class="chip" type="button" data-exp="0">Can AI discover genres without being told?</button>
+      <button class="chip" type="button" data-exp="1">Why are there two islands of Action movies?</button>
+      <button class="chip" type="button" data-exp="2">How much can we trust the 3-D picture?</button>
+      <button class="chip" type="button" data-exp="3">Can metadata change a recommendation?</button>
+    </div>
+    <div class="exp-panel" id="exp-panel" hidden>
+      <p class="exp-caption" id="exp-caption" aria-live="polite"></p>
+      <div class="exp-nav">
+        <button class="btn ghost" type="button" id="exp-back">← Back</button>
+        <button class="btn" type="button" id="exp-next">Next →</button>
+        <button class="btn ghost" type="button" id="exp-reset">Reset universe</button>
+      </div>
+    </div>
   </div>
 
   <div class="space-wrap card" id="space-wrap">
@@ -233,6 +408,10 @@
         </select>
         <label class="check"><input type="checkbox" id="opt-spin" checked> Auto-rotate</label>
         <label class="check"><input type="checkbox" id="opt-dim"> Dim unrelated points</label>
+        <label class="check"><input type="checkbox" id="opt-uniform"> Uniform point size</label>
+        <p class="muted small" id="uniform-note" hidden>Point size no longer encodes rating counts;
+           positions, colours, filtering and highlights are untouched. Perspective size
+           attenuation stays on, so nearer points still render larger.</p>
         <button class="btn ghost small-btn" id="opt-reset" type="button">Reset camera</button>
       </div>
       <div class="side-block" id="color-legend" hidden></div>
@@ -253,13 +432,14 @@
            content-only view, the smaller lobe of most genres is made up almost entirely of titles
            whose overview is a Wikipedia-style encyclopaedic introduction (“X is a 1995 American
            … film directed by …”), which in this corpus comes mostly from the MovieLens side;
-           TMDB overviews are shorter teaser/plot-style blurbs. For Action, 92% of the small lobe
+           TMDB overviews are shorter blurbs, mostly teaser-style with some unclassified prose.
+            For Action, 92% of the small lobe
            matches that template versus 0% of the large lobe — see
            <span class="muted">research/cluster-analysis/</span> in the repo.</p>
         <p class="muted small">Embeddings encode linguistic structure — writing style, length,
            boilerplate — as well as semantic content, so two overviews about the same topic can
            sit far apart if they are written differently.</p>
-        <p class="muted small">The 3-D picture keeps only ≈7% of the variance (PC1–PC3), so visible
+        <p class="muted small">The 3-D picture keeps only 7.2% of the variance of the content-only vectors (8.5% of the full-metadata ones; PC1–PC3), so visible
            separation in three dimensions does not imply distinct clusters in the original space:
            there the same split scores ≈0.03 silhouette versus ≈0.46 in 3-D — a diffuse axis, not
            two dense clusters.</p>
@@ -338,55 +518,67 @@
   </div>
 </section>
 
-<!-- ============================================================ 05 results -->
-<section id="results" class="section">
+<!-- ============================================================ 05 findings -->
+<section id="findings" class="section">
   <div class="section-head">
     <span class="step">05</span>
-    <h2>The results: do the embeddings actually cluster by genre?</h2>
-    <p>Measured on the full corpus — not asserted. Genre labels are used <em>only</em> for evaluation;
-       they never influenced how the vectors were generated. Everything in this section is rendered
-       from <code>data/genre-discovery.json</code> when the page loads.</p>
+    <h2>What the experiment reveals</h2>
+    <p>Can an embedding model discover movie genres without ever being shown genre labels?
+       This section answers with a matched experiment, not an assertion: genre labels are used
+       <em>only</em> for evaluation; they never influenced how the vectors were generated. Every
+       figure here is rendered from <code>data/genre-discovery.json</code> when the page loads.</p>
+  </div>
+
+  <div class="card">
+    <h3>The matched comparison — same 15,992 titles, two embedding inputs</h3>
+    <div class="res-table-wrap">
+      <table class="res-table" id="results-table">
+        <thead>
+          <tr><th>Metric</th><th>A · full metadata</th><th>A · overview subset</th><th>B · content only</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="muted small">The A/B sides are paired on identical movie ids — the content-only dataset
+       differs from its subset only in the text that went into the model. Generated
+       <span id="res-gen-at">–</span>; rerun with <code>dotnet run -- experiment-eval</code>.</p>
+  </div>
+
+  <div class="card">
+    <h3>What the numbers say</h3>
+    <p><b>Genre is discoverable from text alone.</b> <b id="res-shared10">–</b> of a content-only
+       movie's 10 nearest neighbours share at least one genre with it — against a random baseline
+       of <b id="res-shared-base">–</b>. Removing the structured genre fields does not remove genre
+       from the text: overviews are prose, and prose says “is a 1995 American science-fiction
+       action film…”.</p>
+    <p><b>Metadata still carries most of the signal.</b> First-genre agreement at k=10 falls from
+       <b id="res-purity10">–</b> (full metadata) to <b id="res-purity10b">–</b> (content only):
+       a paired difference of <b id="res-paired-diff">–</b> on the same 15,992 movies (95% CI in
+       the JSON). Several fields were removed at once — year, genres, tags, ratings — so the
+       experiment measures the bundle, not any single field.</p>
+    <p><b>The projection keeps the picture, not the neighbourhoods.</b> In the 3-D view neighbours
+       are markedly less pure (<b id="res-pca-purity10">–</b>) and only <b id="res-preserve">–</b>
+       of each movie's exact top-10 survives. Drawing 10 movies at random would keep
+       <b id="res-preserve-rand">–</b> on average (k/(N−1): the chance any single random movie is
+       among the 10 true neighbours), so the projection preserves real structure — yet far too
+       little of it to search. The 3-D view must stay a picture, never a search space.</p>
   </div>
 
   <div class="card chart-card">
-    <h3>Genre purity@k — exact (1998-d) vs approximate (PCA 3-D)</h3>
-    <svg id="results-chart" viewBox="0 0 720 300" role="img" aria-label="Bar chart of genre purity at k equals 1, 5, 10 and 20, comparing the exact full-dimensional cosine search with the same search in the PCA-reduced 3-D view, plus the random baseline"></svg>
+    <h3>Genre purity@k — four matched searches over the same 15,992 titles</h3>
+    <svg id="results-chart" viewBox="0 0 800 300" role="img" aria-label="Grouped bar chart of genre purity at k equals 1, 5, 10 and 20 for four neighbour searches on the same titles: exact cosine in 1998 dimensions with full metadata, the same with content-only embeddings, and both re-run inside the PCA-reduced 3-D view, against a random baseline"></svg>
     <div class="chart-legend">
-      <span><i class="sw sw-exact"></i>Exact — cosine in full 1998-d</span>
-      <span><i class="sw sw-pca"></i>Approximate — PCA-reduced 3-D</span>
+      <span><i class="sw sw-exact"></i>A · full metadata, exact 1998-d</span>
+      <span><i class="sw sw-content"></i>B · content only, exact 1998-d</span>
+      <span><i class="sw sw-pca"></i>A · full metadata, in PCA 3-D</span>
+      <span><i class="sw sw-pca2"></i>B · content only, in PCA 3-D</span>
       <span><i class="sw sw-base"></i>Random baseline</span>
     </div>
     <p class="muted small">Purity@k = the fraction of a movie's <em>k</em> nearest neighbours whose first
-       genre matches the movie's own. The “approximate” bars run the same neighbour search in the
-       PCA-reduced 3-D view — a dimensionality-reduction comparison, <b>not</b> a measurement of
-       DiskANN (this repo creates no index; see the diagram below).</p>
-  </div>
-
-  <div class="cols-2 results-cols">
-    <div class="card">
-      <h3>Key results</h3>
-      <div class="res-table-wrap">
-        <table class="res-table" id="results-table">
-          <thead>
-            <tr><th>Metric</th><th>A · full metadata</th><th>A · overview subset</th><th>B · content only</th></tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-      <p class="muted small">The A/B sides are paired on identical movie ids — the content-only dataset
-         differs from its subset only in the text that went into the model. Generated
-         <span id="res-gen-at">–</span>; rerun with <code>dotnet run -- experiment-eval</code>.</p>
-    </div>
-    <div class="card">
-      <h3>What the numbers say</h3>
-      <p>On the full corpus, <b id="res-purity10">–</b> of a movie's 10 nearest neighbours share its
-         first genre — against a random baseline of <b id="res-baseline">–</b>. The 3-D view keeps only
-         <b id="res-pca-var">–</b> of the variance and its neighbours are markedly less pure
-         (<b id="res-pca-purity10">–</b>): the projection is a picture, not a search space.</p>
-      <p>Content-only embeddings land <b id="res-paired-diff">–</b> versus the full-metadata subset
-         they were compared against (paired, same movies, 95% CI in the JSON) — title + overview
-         carries a substantial share of the signal; structured metadata adds the rest.</p>
-    </div>
+       genre matches the movie's own. Solid bars are the exact search in 1998 dimensions; faded
+       bars are the same search re-run inside the PCA-reduced 3-D view — a dimensionality-
+       reduction comparison, <b>not</b> a measurement of DiskANN (this repo creates no index;
+       see the diagram below). Hover a bar for its value; per-dataset baselines are in the table.</p>
   </div>
 
   <div class="card ann-illo">
@@ -433,11 +625,128 @@
   </div>
 </section>
 
-<!-- ============================================================ 06 conclusion -->
-<section id="conclusion" class="section">
+<!-- ============================================================ 06 mystery -->
+<section id="mystery" class="section">
   <div class="section-head">
     <span class="step">06</span>
-    <h2>Conclusion &amp; takeaways</h2>
+    <h2>The mystery of the two clusters</h2>
+    <p>In the 3-D view, most genres do not look like one cloud — they look like two lobes with a
+       gap between them. Two dense semantic clusters? That would be a spectacular finding. It took
+       a dedicated investigation to show what it actually is.</p>
+  </div>
+
+  <div class="cols-2">
+    <div class="prose">
+      <h3 class="mini">1 · Observation</h3>
+      <p class="muted">Comedy, Drama, Action and six more genres split into a small lobe and a
+         large lobe in the projection — visibly, repeatedly, in both datasets.</p>
+      <h3 class="mini">2 · Hypotheses</h3>
+      <p class="muted">Semantic sub-genres? A data-source bias? Overview length? Release decade?
+         Popularity? Media type? Writing style? Each was testable against the preserved embeddings
+         — genre labels included, because the question was never about genre semantics.</p>
+      <h3 class="mini">3 · Investigation and findings</h3>
+      <p class="muted">The small lobe of most genres is made up almost entirely of titles whose
+         overview is a Wikipedia-style encyclopaedic introduction (“X is a 1995 American … film
+         directed by …”), while the large lobe holds teaser-style blurbs and unclassified prose.
+          For Action: 2,476
+         content-only titles, 619 of them encyclopaedic — and 92.3% of the small lobe matches that
+         template versus 0.0% of the large lobe. In the original 1,998-dimensional space the same
+         split scores a ≈0.03 silhouette versus ≈0.46 in 3-D: a diffuse axis, not two dense
+         clusters. Source, length, decade, popularity and media type all track the same axis.</p>
+      <h3 class="mini">4 · Limitations</h3>
+      <p class="muted">Style, source, length, decade, popularity and media type are confounded —
+         the analysis cannot blame any single factor, and the classification is regex-based, not a
+         semantic model. These are correlations, not causes.</p>
+      <h3 class="mini">5 · Engineering implication</h3>
+      <p class="muted">Embeddings encode how a corpus was written as well as what it says. A
+         retrieval system that never measures for this will silently rank boilerplate against
+         prose. That lesson generalises — see §07.</p>
+    </div>
+    <div class="card">
+      <h3>Reproduce the observation yourself</h3>
+      <p class="muted small">One click configures the universe above: content-only embeddings,
+         every genre hidden except Action, neutral colouring — then look for the two lobes. Switch
+         <b>Colour by</b> to overview writing style, data source or overview length to see what
+         the axis really is. The guided experiment’s starting camera angle is curated to make the
+         gap visible; the PCA coordinates themselves are the exported ones, untouched.</p>
+      <button class="btn" id="mystery-repro" type="button">Show me in the universe</button>
+      <p class="muted small" style="margin-top:.75rem">The full investigation — per-genre sweeps,
+         null models, cross-space transfer and representative titles — is preserved in
+         <span class="muted">research/cluster-analysis/</span> in the repo.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 07 lessons -->
+<section id="lessons" class="section">
+  <div class="section-head">
+    <span class="step">07</span>
+    <h2>Lessons for real-world systems</h2>
+    <p>Every finding above was measured on a movie corpus. Each one transfers to the documents an
+       organisation actually searches.</p>
+  </div>
+  <div class="cols-2">
+    <ul class="facts">
+      <li><b>Enterprise documents and tickets</b> — support tickets and internal docs are written
+          in house templates; those templates become a retrieval axis exactly like writing style
+          did here. Measure for it before blaming the model.</li>
+      <li><b>RAG and chunking</b> — a chunk that repeats a document's boilerplate header carries
+          that header's geometry into every chunk; strip or deduplicate it before embedding.</li>
+      <li><b>Preprocessing and metadata selection</b> — §05 shows what survives when structured
+          fields are removed; the inverse matters too: deciding which fields to embed (and which
+          to keep as filters) is a design decision with measurable consequences.</li>
+      <li><b>Model evaluation</b> — one matched pair of embedding inputs, one baseline per metric
+          and paired confidence intervals turned “the embeddings look good” into a number. That
+          is the whole discipline in miniature.</li>
+    </ul>
+    <div class="card">
+      <h3>A short pre-flight checklist</h3>
+      <ul class="facts">
+        <li><b>Baseline every metric</b> — a rate without its random expectation is not a result.</li>
+        <li><b>Pair your comparisons</b> — same movies, same ids, one changed input.</li>
+        <li><b>Report intervals</b>, not points, whenever n is finite.</li>
+        <li><b>Inspect the residuals</b> — templates, lengths and sources hide in what the model
+            did not tell you.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>How this pattern reaches enterprise systems: RAG, simplified</h3>
+    <svg id="rag-svg" viewBox="0 0 720 112" role="img" aria-label="Simplified retrieval-augmented generation pipeline: documents are embedded and stored as vector columns; a question is embedded, the closest stored chunks are retrieved with one SQL query, and the language model writes an answer from them">
+      <defs>
+        <marker id="rag-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0 0 L10 5 L0 10 z" fill="#7c9cff"/>
+        </marker>
+      </defs>
+      <g font-family="ui-monospace, Menlo, monospace" font-size="9" fill="#c6cddb" text-anchor="middle">
+        <rect x="3"   y="26" width="104" height="44" rx="8" fill="#1b2232" stroke="#273043"/><text x="55"  y="44">Documents — tickets,<tspan x="55" dy="12">wiki, manuals</tspan></text>
+        <rect x="125" y="26" width="104" height="44" rx="8" fill="#1b2232" stroke="#273043"/><text x="177" y="44">Embedding<tspan x="177" dy="12">model</tspan></text>
+        <rect x="247" y="26" width="104" height="44" rx="8" fill="#1b2232" stroke="#4fd1c5"/><text x="299" y="44">vector(1998)<tspan x="299" dy="12">column in SQL</tspan></text>
+        <rect x="369" y="26" width="104" height="44" rx="8" fill="#1b2232" stroke="#4fd1c5"/><text x="421" y="44">top-k by<tspan x="421" dy="12">VECTOR_DISTANCE</tspan></text>
+        <rect x="491" y="26" width="104" height="44" rx="8" fill="#1b2232" stroke="#273043"/><text x="543" y="44">Prompt: chunks<tspan x="543" dy="12">+ question</tspan></text>
+        <rect x="613" y="26" width="104" height="44" rx="8" fill="#1b2232" stroke="#7c9cff"/><text x="665" y="44">LLM writes<tspan x="665" dy="12">the answer</tspan></text>
+      </g>
+      <g stroke="#7c9cff" stroke-width="1.5" marker-end="url(#rag-arr)">
+        <line x1="107" y1="48" x2="121" y2="48"/><line x1="229" y1="48" x2="243" y2="48"/>
+        <line x1="351" y1="48" x2="365" y2="48"/><line x1="473" y1="48" x2="487" y2="48"/>
+        <line x1="595" y1="48" x2="609" y2="48"/>
+      </g>
+      <text x="360" y="14" text-anchor="middle" font-size="9" fill="#8b94a7" font-family="ui-monospace, Menlo, monospace">build once (offline)</text>
+      <text x="360" y="88" text-anchor="middle" font-size="9" fill="#8b94a7" font-family="ui-monospace, Menlo, monospace">every question: embed it, retrieve with one SQL query, let the model write</text>
+      <text x="360" y="102" text-anchor="middle" font-size="9" fill="#8b94a7" font-family="ui-monospace, Menlo, monospace">retrieval stays measurable — and the filters you saw in §03 ride along</text>
+    </svg>
+    <p class="muted small">Simplified diagram, illustrative: it shows where this repo's exact search
+       plugs into a retrieval-augmented generation system. Nothing here is measured — the measurements
+       are in §05.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 08 conclusion -->
+<section id="conclusion" class="section">
+  <div class="section-head">
+    <span class="step">08</span>
+    <h2>Conclusion &amp; further exploration</h2>
   </div>
   <div class="cols-2">
     <ul class="facts takeaways">
@@ -446,6 +755,7 @@
       <li><b>Exact is fast enough — here.</b> At ~16k rows a full scan costs milliseconds; an index earns its recall trade-off at hundreds of thousands of rows.</li>
       <li><b>Projection is not retrieval.</b> The 3-D picture keeps a sliver of the structure (§05); neighbour search stays in the full space.</li>
       <li><b>Content carries most of the signal.</b> Title + overview lands close to full metadata on the paired A/B benchmark.</li>
+      <li><b>The corpus had a story the model told us.</b> The two-cluster mystery was never in the genre labels — measurement found it, and only measurement can.</li>
       <li><b>Measure, don't assert.</b> Every number on this page comes from the data snapshot or the benchmark JSON — including the unflattering ones.</li>
     </ul>
     <div class="card cta-card">

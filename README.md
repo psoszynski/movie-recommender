@@ -9,9 +9,10 @@ recommendation engine, entirely on your Mac:
 - Plot overviews from **TMDB** (optional API key) or **Wikipedia** (no key)
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for diagrams and the "why" behind each piece, or open the
-**[interactive explainer](https://psoszynski.github.io/movie-recommender/)** — a web page built
-from this project's real embeddings that walks through embedding, vector distance, exact scan vs.
-DiskANN indexing (see [§7](#7-interactive-explainer-page-docs)).
+**[interactive website](https://salmon-bush-013709d03.3.azurestaticapps.net/)** — a guided
+explainer built from this project's real embeddings: you can fly through the 16,287-title vector
+universe, replay the four guided experiments (including the mystery of Action's two islands), and
+run the distance metrics yourself. See [§7](#7-interactive-website-docs) for deployment details.
 
 ---
 
@@ -164,28 +165,60 @@ SELECT TOP 5 Title, VECTOR_DISTANCE('cosine', Embedding, @q) AS dist
 FROM Movies WHERE Embedding IS NOT NULL ORDER BY dist;
 ```
 
-## 7. Interactive explainer page (`docs/`)
+## 7. Interactive website (`docs/`)
 
-`docs/` is a static site (three.js + SVG, no build step) that explains how semantic indexing works
-using the vectors from *your* database:
+A question-driven, self-contained explainer built entirely from this project's real exported
+embeddings — **no framework, no build step, no backend**. Live:
+**https://salmon-bush-013709d03.3.azurestaticapps.net/** — deployed to **Azure Static Web
+Apps** on every push to `main` by
+`.github/workflows/azure-static-web-apps-salmon-bush-*.yml` (`app_location: docs`,
+`output_location: ""`).
 
-1. **Embeddings** — the exact text composed per movie, its 1998 floats, and Ollama vs. Azure AI Foundry code.
-2. **Vector space** — all 16,287 titles projected to 3-D with PCA; hover/click to see true 1998-d neighbours, or fire real queries. A **"Show genre colours"** checkbox crossfades the cloud between genre palette and neutral white (the raw distribution before genre labels are revealed); activated queries/searches dim unrelated points and grow luminous connection lines with travelling pulses; sample queries open a **ranked results panel** (rank, title, year, genres, cosine similarity = 1 − distance to 4 dp, similarity bar) whose rows highlight and pin their 3-D point.
-3. **Distance** — drag two vectors to see cosine / euclidean / dot change; real cosine matrix between stored vectors.
-4. **Database** — `vector(1998)` schema, EF Core LINQ, and an animated `VECTOR_DISTANCE` full scan.
-5. **Indexing** — DiskANN greedy graph search animation + `CREATE VECTOR INDEX` / `VECTOR_SEARCH` (not yet used in this repo).
-6. **Pipeline** — build-time vs. query-time flow of this repo.
-7. **Big picture** — same pipeline with enterprise / school / public-sector nouns, how RAG uses it, operating mechanisms it enables, and applications by sector.
+The page is organised as eight numbered questions (01–08), from *"what does a machine see when it
+reads a title?"* to the lessons worth keeping:
 
-Regenerate the data file after re-embedding (needs Ollama for the sample queries):
+1. **Real-vector inspector** — a featured title's exact stored document text next to all 1,998
+   genuine embedding components.
+2. **Cosine playground + cosine matrix** — draggable 2-D vectors with live similarity, dot
+   product, Euclidean and magnitude readouts, plus the measured 4×4 cosine-distance matrix
+   between four featured titles.
+3. **The vector universe** (§04) — all 16,287 titles in the Three.js scene: dataset and colour
+   switches, filters, queries, pins, and a **guided-experiment strip** of four one-click
+   walkthroughs (genre discovery without being told · the two islands of Action · how much the
+   3-D picture can be trusted · does metadata change a recommendation?). Each experiment ends
+   in a measured answer; Reset restores documented defaults; reduced-motion is respected.
+4. **Results** — the genre-discovery benchmark rendered from `docs/data/genre-discovery.json`
+   on the matched 15,992-title population: full metadata vs content-only embeddings, exact
+   1998-d search vs the same search in the 3-D projection, with the random baseline preserved.
+5. **Mystery section** — the Action two-island investigation with its reproducible observation.
+6. **RAG pipeline** — a compact six-stage diagram, labelled as simplified/illustrative.
+
+Every number on the page is sourced from `docs/data/*.json` — nothing is hard-coded or invented.
+The site ships an optional uniform-point-size control and a debug hook (`?debug=1` +
+`window.__viz`) used by the CDP test harness (`tools/cdp-verify.mjs`).
+
+Regenerate the data files after re-embedding (needs Ollama for the sample queries):
 
 ```sh
-dotnet run -- export-viz                  # writes docs/data/movies.json (~5 MB, every embedded title)
+dotnet run -- export-viz                  # writes docs/data/movies.json (PCA snapshot, every embedded title)
 dotnet run -- export-viz --min-ratings 50 # shrink the file to well-rated titles
+dotnet run -- experiment-eval             # refreshes docs/data/genre-discovery.json
 python3 -m http.server 8765 -d docs       # preview at http://localhost:8765/
 ```
 
-To publish on GitHub Pages: repo **Settings → Pages → Deploy from a branch → `main` / `/docs`**.
+## Key findings (measured, not marketing)
+
+- Genre structure is real but weak from plot text alone: exact 1998-d neighbour purity@10 is
+  51.9 % (full metadata) / 39.0 % (content-only) — the metadata adds ≈13 pp.
+- The 3-D picture is honest about shape but unsafe to search: only ≈1.6 % of each title's exact
+  top-10 survives the projection; purity drops 51.9 % → 40.7 % (full) / 39.0 % → 29.0 % (content).
+- The famous "two islands of Action movies" is a writing-style artefact: the small lobe is
+  encyclopaedic Wikipedia-style overviews (92.3 % of it matches that template vs 0.0 % of the
+  large lobe), and the split scores ≈0.46 silhouette in 3-D vs ≈0.03 in 1,998-d.
+- At ~16k rows an exact full-dimensional scan costs milliseconds — no ANN index needed.
+
+Full detail in [ARCHITECTURE.md](ARCHITECTURE.md), [REPORT.md](REPORT.md) and
+`research/cluster-analysis/`.
 
 ## Configuration (environment variables)
 

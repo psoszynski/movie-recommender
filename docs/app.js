@@ -26,6 +26,12 @@ const GENRE_COLORS = {
 
 const data = await fetch('data/movies.json', { cache: 'no-cache' }).then((r) => r.json());
 const movies = data.movies;
+// Genre-discovery benchmark: one fetch shared by §05 and the §04 experiments. A missing
+// file degrades to placeholders instead of taking the whole page down with it.
+const benchP = fetch('data/genre-discovery.json', { cache: 'no-cache' })
+  .then((r) => r.json()).catch(() => null);
+let bench = null;
+benchP.then((b) => { bench = b; });
 // Two embedding-input datasets share ONE movie metadata block; per-dataset geometry
 // (PCA coords, neighbours, query rankings, explained variance) lives under data.datasets.
 // Arrays there are global-indexed: a null entry = that movie has no vector in that
@@ -42,45 +48,77 @@ const writingStyle = await fetch('data/writing-style.json', { cache: 'no-cache' 
   .catch(() => null);
 
 // Each section is independent: a failure in one (e.g. no WebGL) must not take the rest down.
-for (const init of [vectorSpace, resultsSection]) {
+for (const init of [heroCloud, vectorSpace, resultsSection, embeddingDemo, distancePlayground, cosineMatrix]) {
   try { init(); } catch (err) { console.error(`${init.name} failed:`, err); }
 }
 
-// ---------------------------------------------------------------- hero background
-function heroBackground() {
-  const svg = $('#hero-bg');
-  const W = 1200, H = 600;
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
-  const pts = Array.from({ length: 70 }, () => ({
-    x: Math.random() * W, y: Math.random() * H,
-    vx: (Math.random() - 0.5) * 0.25, vy: (Math.random() - 0.5) * 0.25,
-    r: 1 + Math.random() * 2,
-  }));
-  const lines = el('g', { stroke: '#7c9cff', 'stroke-opacity': 0.18, 'stroke-width': 1 }, svg);
-  const dots = el('g', { fill: '#7c9cff' }, svg);
-  const dotEls = pts.map((p) => el('circle', { r: p.r, opacity: 0.7 }, dots));
-  const lineEls = [];
-  const step = () => {
-    for (const p of pts) {
-      p.x = (p.x + p.vx + W) % W; p.y = (p.y + p.vy + H) % H;
-    }
-    dotEls.forEach((c, i) => { c.setAttribute('cx', pts[i].x); c.setAttribute('cy', pts[i].y); });
-    let li = 0;
-    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
-      const dx = pts[i].x - pts[j].x, dy = pts[i].y - pts[j].y, d2 = dx * dx + dy * dy;
-      if (d2 < 130 * 130) {
-        const l = lineEls[li] ?? (lineEls[li] = el('line', {}, lines));
-        l.setAttribute('x1', pts[i].x); l.setAttribute('y1', pts[i].y);
-        l.setAttribute('x2', pts[j].x); l.setAttribute('y2', pts[j].y);
-        l.setAttribute('stroke-opacity', 0.22 * (1 - Math.sqrt(d2) / 130));
-        li++;
-      }
-    }
-    for (let k = li; k < lineEls.length; k++) lineEls[k].setAttribute('stroke-opacity', 0);
-    if (!reduceMotion) requestAnimationFrame(step);
+// Compact mobile section menu: close it once a destination is chosen.
+for (const a of document.querySelectorAll('.topnav-menu-nav a')) {
+  a.addEventListener('click', () => { a.closest('details').open = false; });
+}
+
+// ---------------------------------------------------------------- hero point cloud
+// Canvas 2D preview of the REAL exported coordinates (every stride-th movie that
+// has a full-dataset vector), slowly rotating around the vertical axis. Deliberately
+// not a second WebGL engine and not a decorative starfield: every dot is a movie.
+// Suspends while the hero is outside the viewport; static frame under reduced motion.
+function heroCloud() {
+  const canvas = $('#hero-cloud');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const pca = data.datasets.full.pca;
+  const stride = Math.max(1, Math.ceil(pca.length / 1100));
+  const pts = [];
+  for (let i = 0; i < pca.length; i += stride) {
+    const p = pca[i];
+    if (!p) continue;
+    pts.push({ x: p[0], y: p[1], z: p[2], c: GENRE_COLORS[movies[i].g.split('|')[0] ?? ''] ?? '#718096' });
+  }
+  const dpr = Math.min(devicePixelRatio, 2);
+  let w = 0, h = 0;
+  const fit = () => {
+    w = canvas.clientWidth; h = canvas.clientHeight;
+    canvas.width = Math.max(1, Math.round(w * dpr));
+    canvas.height = Math.max(1, Math.round(h * dpr));
   };
-  step();
+  fit();
+  new ResizeObserver(fit).observe(canvas);
+  const TILT = -0.42, FOV = 2.9, TAU = Math.PI * 2;
+  const draw = (angle) => {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const ca = Math.cos(angle), sa = Math.sin(angle), ct = Math.cos(TILT), st = Math.sin(TILT);
+    const cx = w / 2, cy = h / 2, scale = Math.min(w, h) * 0.42;
+    for (const p of pts) {
+      const x1 = p.x * ca + p.z * sa;
+      const z1 = -p.x * sa + p.z * ca;
+      const y1 = p.y * ct - z1 * st;
+      const z2 = p.y * st + z1 * ct;
+      const s = FOV / (FOV + z2); // mild perspective: nearer dots larger and brighter
+      ctx.globalAlpha = 0.25 + 0.45 * s;
+      ctx.fillStyle = p.c;
+      ctx.beginPath();
+      ctx.arc(cx + x1 * scale * s, cy + y1 * scale * s, 0.7 + 0.9 * s, 0, TAU);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  };
+  if (reduceMotion) { draw(0.6); return; }
+  let angle = 0.6, last = 0, running = true;
+  const loop = (t) => {
+    if (!running) return;
+    if (last) angle += Math.min(0.1, (t - last) / 1000) * 0.12; // slow: a turn in ~52 s
+    last = t;
+    draw(angle);
+    requestAnimationFrame(loop);
+  };
+  new IntersectionObserver((entries) => {
+    const vis = entries[0].isIntersecting;
+    if (vis && !running) { running = true; last = 0; requestAnimationFrame(loop); }
+    else if (!vis) running = false;
+  }, { threshold: 0 }).observe(canvas);
+  requestAnimationFrame(loop);
 }
 
 // ---------------------------------------------------------------- 01 embedding demo
@@ -147,11 +185,6 @@ function embeddingDemo() {
   pick.addEventListener('change', () => show(+pick.value));
   show(data.featured[0].i);
 
-  // Provider tabs
-  document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === b));
-    document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.dataset.panel === b.dataset.tab));
-  }));
 }
 
 // ---------------------------------------------------------------- 02 three.js space
@@ -611,7 +644,8 @@ function vectorSpace() {
       col[i3 + 1] = (colFrom[i3 + 1] + (colTo[i3 + 1] - colFrom[i3 + 1]) * colorMix) * f;
       col[i3 + 2] = (colFrom[i3 + 2] + (colTo[i3 + 2] - colFrom[i3 + 2]) * colorMix) * f;
       const foc = i === focusIdx; // hovered results row → glow its 3-D point
-      size[i] = hl ? baseSize[i] * 2.0 : (foc ? baseSize[i] * 1.6 : baseSize[i]);
+      const bs = uniformSize ? UNIFORM_BASE : baseSize[i];
+      size[i] = hl ? bs * 2.0 : (foc ? bs * 1.6 : bs);
       glow[i] = hl ? 1 : (foc ? 0.9 : (i === hovered ? 0.45 : 0));
     }
     geo.attributes.color.needsUpdate = true;
@@ -753,6 +787,17 @@ function vectorSpace() {
     ql.appendChild(b);
   });
   $('#opt-spin').addEventListener('change', (e) => (controls.autoRotate = e.target.checked));
+  // Optional uniform point size: rewrites the SIZE buffer only. Positions, colours,
+  // filtering, search and selection are untouched, and highlights keep their size
+  // boost. Perspective attenuation (nearer points render larger) stays on by design.
+  const uniformChk = $('#opt-uniform'), uniformNote = $('#uniform-note');
+  let uniformSize = false;
+  const UNIFORM_BASE = 0.027; // midpoint of the rating-count size range 0.012–0.042
+  uniformChk.addEventListener('change', () => {
+    uniformSize = uniformChk.checked;
+    uniformNote.hidden = !uniformSize;
+    applyPointColors();
+  });
   $('#opt-dim').addEventListener('change', recolor);
   const colorSel = $('#opt-colorby');
   // Without the supplementary classification file the style/length modes are
@@ -847,6 +892,149 @@ function vectorSpace() {
   document.querySelectorAll('input[name="ds-input"]').forEach((r) =>
     r.addEventListener('change', () => { if (r.checked) applyDataset(r.value); }));
   applyDataset(dsName); // initial state
+
+  // §06 "Show me in the universe": one click configures the two-lobe observation
+  // (content-only embeddings, every genre hidden except Action, neutral colouring)
+  // and brings the universe into view. Pure state calls — nothing re-derived.
+  const reproBtn = $('#mystery-repro');
+  if (reproBtn) reproBtn.addEventListener('click', () => {
+    const radio = document.querySelector('input[name="ds-input"][value="contentOnly"]');
+    if (dsName !== 'contentOnly' && radio) { radio.checked = true; applyDataset('contentOnly'); }
+    Object.keys(genreCountOf[dsName]).forEach((g) => {
+      if (g === 'Action') hiddenGenres.delete(g); else hiddenGenres.add(g);
+    });
+    rebuildIndex();
+    buildLegend(genreCountOf[dsName]);
+    setColorMode('none');
+    colorSel.value = 'none';
+    document.getElementById('universe').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
+  });
+
+  // ---- §04 guided experiments: a step machine over the setters above ----------------
+  // Every step is a pure state call into the existing engine — no second renderer,
+  // no derived data. Curated constants come from the exported coordinates:
+  // CAM2 looks straight down the lobe gap of the two Action islands (619 encyclopaedic
+  // vs the rest), and movie 1 (Jumanji, 1995) is the exported title whose five exported
+  // true 1998-d neighbours overlap its 3-D neighbours least (0 of 5). The benchmark's
+  // k=10 preservation figures are computed from the database, not from this export.
+  const expPanel = $('#exp-panel'), expCap = $('#exp-caption');
+  const expBack = $('#exp-back'), expNext = $('#exp-next'), expReset = $('#exp-reset');
+  const expChips = [...document.querySelectorAll('.exp-chips .chip')];
+  const exp = { at: -1, step: 0 };
+  const CAM2 = { pos: [-0.503, 0.243, 2.447], target: [-0.12, 0.243, 0.077] };
+  const setDS = (name) => {
+    const radio = document.querySelector(`input[name="ds-input"][value="${name}"]`);
+    if (radio) radio.checked = true;
+    applyDataset(name);
+  };
+  const colorTo = (mode) => { setColorMode(mode); colorSel.value = mode; };
+  const showAllGenres = () => {
+    hiddenGenres.clear();
+    rebuildIndex(); buildLegend(genreCountOf[dsName]); buildModeLegend();
+  };
+  const keepGenres = (keep) => {
+    Object.keys(genreCountOf[dsName]).forEach((g) => {
+      if (keep.includes(g)) hiddenGenres.delete(g); else hiddenGenres.add(g);
+    });
+    rebuildIndex(); buildLegend(genreCountOf[dsName]); buildModeLegend();
+  };
+  const aimCamera = (pos, target) => {
+    camera.position.set(...pos); controls.target.set(...target);
+    controls.autoRotate = false; controls.update();
+    $('#opt-spin').checked = false; // keep the sidebar checkbox honest about the engine
+  };
+  // E4 delta, computed from the two datasets' exported top-8 lists — never invented.
+  const top8Delta = () => {
+    const t1 = data.datasets.full.queries[0].top.slice(0, 8).map((t) => t.i);
+    const t2 = data.datasets.contentOnly.queries[0].top.slice(0, 8).map((t) => t.i);
+    return { kept: t1.filter((i) => t2.includes(i)).length, moved: t1.filter((i, k) => t2[k] !== i).length };
+  };
+  const D4 = top8Delta();
+  const EXPS = [
+    { steps: [
+      { caption: 'These 15,992 vectors were built from title + overview alone — genre labels never went into the model. Orbit a little and study the shapes. What do you notice before I tell you anything?',
+        next: 'Reveal genre →',
+        apply: () => { setDS('contentOnly'); colorTo('none'); } },
+      { caption: 'Genre — the label the model never saw. The lobes you just noticed are genre families: 81.0% of a content-only title’s 10 nearest neighbours share at least one genre with it, against 48.3% at random. The measurement lives in §05.',
+        apply: () => colorTo('genre') },
+    ] },
+    { steps: [
+      { caption: 'One genre — Action — split into two islands. This starting camera angle was chosen to make the observed separation visible; the coordinates themselves are the exported PCA ones, untouched. Orbit if you like — nothing moves unless you move it. Count the islands, then reveal what splits them.',
+        next: 'Reveal writing style →',
+        apply: () => { setDS('contentOnly'); keepGenres(['Action']); colorTo('none'); aimCamera(CAM2.pos, CAM2.target); } },
+      { caption: 'Overview writing style: the small island is encyclopaedic introductions (“X is a 1995 American … film directed by …”); the large one holds teaser-style blurbs and unclassified prose. 92.3% of the small lobe matches that template; 0.0% of the large one does.',
+        next: 'Reveal data source →',
+        apply: () => colorTo('style') },
+      { caption: 'Data source: the encyclopaedic island is almost entirely MovieLens imports. The axis is how the corpus was written — not what the movies are. The full investigation is in §06.',
+        apply: () => colorTo('source') },
+    ] },
+    { steps: [
+      { caption: 'Pinned: Jumanji (1995). The lines are its five true 1998-dimensional neighbours — notice how scattered they look in this 3-D picture.',
+        next: 'See the measured answer →',
+        apply: () => { setDS('full'); showAllGenres(); colorTo('genre'); pin(1); } },
+      { // figures follow the ACTIVE dataset, read from genre-discovery.json at reveal time
+        caption: () => {
+          const d = bench && bench.datasets.find((x) => x.name === (dsName === 'full' ? 'fullMetadata' : 'contentOnly'));
+          if (!d) return 'Measured figures unavailable — genre-discovery.json did not load.';
+          const pc = (v) => `${(v * 100).toFixed(1)}%`;
+          return `Measured, not vibes: on this dataset only ${pc(d.preservation[0])} of each title’s exact top-10 survives the projection, and neighbour purity drops from ${pc(d.purity[2])} (exact) to ${pc(d.purityPca[2])} (3-D). The picture is honest about shape — never search it.`;
+        },
+        apply: () => {} },
+    ] },
+    { steps: [
+      { caption: 'The query §01 promised — “a lonely robot left on an abandoned Earth…” — run as one exact 1998-d search with full metadata. Study the ranked top 8.',
+        next: 'Switch to content only →',
+        apply: () => { setDS('full'); showAllGenres(); colorTo('genre'); runQuery(0); } },
+      { caption: `Of the top 8, ${D4.kept} also appear under content-only and ${D4.moved} of the 8 slots changed occupant. Two different changes: re-ranking one set, versus membership changing at all — the paired A/B experiment in §05.`,
+        apply: () => setDS('contentOnly') },
+    ] },
+  ];
+  const showStep = () => {
+    const e = EXPS[exp.at], s = e.steps[exp.step];
+    expCap.textContent = typeof s.caption === 'function' ? s.caption() : s.caption;
+    expBack.disabled = exp.step === 0;
+    const last = exp.step === e.steps.length - 1;
+    expNext.hidden = last;
+    if (!last) expNext.textContent = s.next ?? 'Next →';
+    expChips.forEach((c, k) => c.classList.toggle('active', k === exp.at));
+  };
+  const resetUniverse = () => {
+    exp.at = -1; expPanel.hidden = true;
+    expChips.forEach((c) => c.classList.remove('active'));
+    setDS('full'); showAllGenres(); colorTo('genre');
+    pin(-1);
+    activeQuery = -1;
+    document.querySelectorAll('#query-list button').forEach((b) => b.classList.remove('active'));
+    marker.visible = false; $('#results-block').hidden = true;
+    clearConnections(); ring.visible = false;
+    camera.position.set(0, 0.6, 3.2); controls.target.set(0, 0, 0);
+    controls.autoRotate = !reduceMotion; controls.update();
+    $('#opt-spin').checked = !reduceMotion;
+    uniformChk.checked = false; uniformSize = false; uniformNote.hidden = true;
+    dsNote.hidden = true;
+    recolor();
+  };
+  expChips.forEach((c) => c.addEventListener('click', () => {
+    exp.at = +c.dataset.exp; exp.step = 0;
+    expPanel.hidden = false;
+    EXPS[exp.at].steps[0].apply();
+    showStep();
+  }));
+  expNext.addEventListener('click', () => {
+    const e = EXPS[exp.at];
+    if (exp.at >= 0 && exp.step < e.steps.length - 1) { exp.step++; e.steps[exp.step].apply(); showStep(); }
+  });
+  expBack.addEventListener('click', () => {
+    if (exp.at >= 0 && exp.step > 0) { exp.step--; EXPS[exp.at].steps[exp.step].apply(); showStep(); }
+  });
+  expReset.addEventListener('click', resetUniverse);
+  // Keep a live caption honest if the visitor switches datasets mid-experiment.
+  document.querySelectorAll('input[name="ds-input"]').forEach((r) =>
+    r.addEventListener('change', () => {
+      if (exp.at < 0) return;
+      const s = EXPS[exp.at].steps[exp.step];
+      expCap.textContent = typeof s.caption === 'function' ? s.caption() : s.caption;
+    }));
 
   renderer.domElement.addEventListener('pointermove', (e) => {
     const r = renderer.domElement.getBoundingClientRect();
@@ -970,6 +1158,7 @@ function vectorSpace() {
         hiddenGenres: [...hiddenGenres].sort(),
         searchHits: [...searchHits].sort((a, b) => a - b),
         pinned, activeQuery, hovered,
+        autoRotate: controls.autoRotate,
       }),
       project: (i) => { // screen coords of a movie's point (for hover simulation)
         const v = new THREE.Vector3(...ds().pca[i]).project(camera);
@@ -995,35 +1184,47 @@ function resultsSection() {
 async function loadResults() {
   const svg = $('#results-chart');
   if (!svg) return;
-  const bench = await fetch('data/genre-discovery.json', { cache: 'no-cache' }).then((r) => r.json());
+  const bench = await benchP; // shadows the module-level copy for this function
+  if (!bench) return; // JSON missing: §05 keeps its placeholders rather than throwing
   const by = (name) => bench.datasets.find((d) => d.name === name);
   const full = by('fullMetadata'), sub = by('fullMetadataSubset'), content = by('contentOnly');
   const pct = (v) => `${(v * 100).toFixed(1)}%`;
   const MONO = 'ui-monospace, Menlo, monospace';
 
-  // --- grouped bar chart: purity@k, exact (1998-d) vs PCA 3-D, + baseline line ---
+  // --- grouped bar chart: purity@k for A-exact / B-exact / A-in-PCA, + baseline ---
   const ks = bench.kValues;
-  const W = 720, H = 300, PL = 46, PR = 12, PT = 16, PB = 36;
+  const W = 800, H = 300, PL = 46, PR = 12, PT = 16, PB = 36;
   const plotW = W - PL - PR, plotH = H - PT - PB;
-  const maxV = Math.max(...ks.map((_, ki) => Math.max(full.purity[ki], full.purityPca[ki])), full.baseline.firstGenre) * 1.15;
-  const y = (v) => PT + plotH - (plotH * v) / maxV;
-  const groupW = plotW / ks.length, barW = 34;
+  const rawMax = Math.max(...ks.map((_, ki) =>
+    Math.max(full.purity[ki], content.purity[ki], full.purityPca[ki], content.purityPca[ki])),
+    full.baseline.firstGenre);
+  const stepV = 0.2, top = Math.ceil((rawMax * 1.05) / stepV) * stepV; // round axis: 0/20/40/60%
+  const y = (v) => PT + plotH - (plotH * v) / top;
+  const groupW = plotW / ks.length, barW = 28, gap = 4;
   let s = '';
-  for (const f of [0.25, 0.5, 0.75, 1]) {
-    const v = maxV * f, yy = y(v);
+  for (let v = 0; v <= top + 1e-9; v += stepV) {
+    const yy = y(v);
     s += `<line x1="${PL}" y1="${yy}" x2="${W - PR}" y2="${yy}" stroke="#273043" stroke-width="1" stroke-dasharray="3 4"/>`;
     s += `<text x="${PL - 8}" y="${yy + 3}" text-anchor="end" font-size="10" fill="#8b94a7" font-family="${MONO}">${Math.round(v * 100)}%</text>`;
   }
   ks.forEach((k, ki) => {
     const x0 = PL + groupW * ki + groupW / 2;
-    [[full.purity[ki], 'b-exact', 'exact (1998-d)'], [full.purityPca[ki], 'b-pca', 'PCA 3-D']].forEach(([v, cls, label], bi) => {
-      const bx = x0 + (bi === 0 ? -barW - 3 : 3), vy = y(v);
+    const series = [
+      [full.purity[ki], 'b-exact', 'A exact (1998-d)'],
+      [content.purity[ki], 'b-content', 'B exact (1998-d)'],
+      [full.purityPca[ki], 'b-pca', 'A in PCA 3-D'],
+      [content.purityPca[ki], 'b-pca2', 'B in PCA 3-D'],
+    ];
+    const total = series.length * barW + (series.length - 1) * gap;
+    series.forEach(([v, cls, label], bi) => {
+      const bx = x0 - total / 2 + bi * (barW + gap), vy = y(v);
       s += `<rect class="${cls}" x="${bx}" y="${vy}" width="${barW}" height="${PT + plotH - vy}" rx="3"><title>${label} purity@${k}: ${pct(v)}</title></rect>`;
-      s += `<text x="${bx + barW / 2}" y="${vy - 5}" text-anchor="middle" font-size="10" fill="#c6cddb" font-family="${MONO}">${pct(v)}</text>`;
+      s += `<text x="${bx + barW / 2}" y="${vy - 5}" text-anchor="middle" font-size="9" fill="#c6cddb" font-family="${MONO}">${pct(v)}</text>`;
     });
     s += `<text x="${x0}" y="${H - 12}" text-anchor="middle" font-size="11" fill="#8b94a7" font-family="${MONO}">k=${k}</text>`;
   });
-  s += `<line x1="${PL}" y1="${y(full.baseline.firstGenre)}" x2="${W - PR}" y2="${y(full.baseline.firstGenre)}" stroke="#f6ad55" stroke-width="1.5" stroke-dasharray="6 5"><title>random baseline: ${pct(full.baseline.firstGenre)}</title></line>`;
+  // neutral grey dashes: the baseline is a property of the metric, not of a series
+  s += `<line x1="${PL}" y1="${y(full.baseline.firstGenre)}" x2="${W - PR}" y2="${y(full.baseline.firstGenre)}" stroke="#8b94a7" stroke-width="1.5" stroke-dasharray="6 5"><title>random baseline (full metadata): ${pct(full.baseline.firstGenre)}</title></line>`;
   svg.innerHTML = s;
 
   // --- key-results table: A-full / A-subset / B, one row per metric --------------
@@ -1035,6 +1236,8 @@ async function loadResults() {
     ['PCA variance (3 dims)', (d) => pct(d.cumulativeVariance[2])],
     ['neighbour preservation@10', (d) => pct(d.preservation[0])],
     ['random baseline (first genre)', (d) => pct(d.baseline.firstGenre)],
+    ['random baseline (any shared genre)', (d) => pct(d.baseline.anyShared)],
+    ['random baseline (Jaccard)', (d) => d.baseline.jaccard.toFixed(3)],
   ];
   $('#results-table tbody').innerHTML = rows
     .map(([label, f]) => `<tr><td>${label}</td><td>${f(full)}</td><td>${f(sub)}</td><td>${f(content)}</td></tr>`)
@@ -1043,12 +1246,18 @@ async function loadResults() {
   // --- prose spans: every figure in the "what the numbers say" card --------------
   const set = (id, v) => { const e = $(id); if (e) e.textContent = v; };
   set('#res-gen-at', bench.generatedAt ? bench.generatedAt.slice(0, 10) : '–');
+  set('#res-shared10', pct(content.any[2]));
+  set('#res-shared-base', pct(content.baseline.anyShared));
   set('#res-purity10', pct(full.purity[2]));
-  set('#res-baseline', pct(full.baseline.firstGenre));
-  set('#res-pca-var', pct(full.cumulativeVariance[2]));
+  set('#res-purity10b', pct(content.purity[2]));
+  set('#res-paired-diff', pairedDiff());
   set('#res-pca-purity10', pct(full.purityPca[2]));
-  const paired = bench.pairedComparison?.purity?.[2]?.mean;
-  set('#res-paired-diff', paired == null ? '–' : `${paired < 0 ? '−' : '+'}${Math.abs(paired * 100).toFixed(1)} pp`);
+  set('#res-preserve', pct(content.preservation[0]));
+  set('#res-preserve-rand', `${(10 / (content.count - 1) * 100).toFixed(2)}%`);
+  function pairedDiff() {
+    const m = bench.pairedComparison?.purity?.[2]?.mean;
+    return m == null ? '–' : `${m < 0 ? '−' : '+'}${Math.abs(m * 100).toFixed(1)} pp`;
+  }
 }
 
 // ---------------------------------------------------------------- 03 distance playground
@@ -1106,18 +1315,25 @@ function distancePlayground() {
     set('#arc', { d: `M${C} ${C} L${p0[0]} ${p0[1]} A${r} ${r} 0 ${sweep > Math.PI ? 1 : 0} 0 ${p1[0]} ${p1[1]} Z` });
     const mid = d0 + sweep / 2;
     set('#theta', { x: C + 52 * Math.cos(mid) - 10, y: C - 52 * Math.sin(mid) + 4 });
-    svg.querySelector('#theta').textContent = `θ=${(theta * 180 / Math.PI).toFixed(0)}°`;
 
-    $('#m-cos').textContent = (1 - cos).toFixed(3);
+    // zero-length guard: a collapsed vector has no direction, so cosine is undefined
+    const guard = la < 1e-6 || lb < 1e-6;
+    svg.querySelector('#theta').textContent = guard ? 'θ=–' : `θ=${(theta * 180 / Math.PI).toFixed(0)}°`;
+    $('#m-sim').textContent = guard ? '–' : cos.toFixed(3);
+    $('#m-cos').textContent = guard ? '–' : (1 - cos).toFixed(3);
+    $('#m-dot').textContent = dot.toFixed(3);
     $('#m-euc').textContent = euc.toFixed(3);
-    $('#m-dot').textContent = (-dot).toFixed(3);
+    $('#m-la').textContent = la.toFixed(2);
+    $('#m-lb').textContent = lb.toFixed(2);
+    $('#m-guard').hidden = !guard;
   };
 
   let drag = null;
   const pt = svg.createSVGPoint();
   const toLocal = (e) => { pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); };
-  svg.querySelector('#ha').addEventListener('pointerdown', (e) => { drag = a; svg.setPointerCapture(e.pointerId); });
-  svg.querySelector('#hb').addEventListener('pointerdown', (e) => { drag = b; svg.setPointerCapture(e.pointerId); });
+  // setPointerCapture can throw for synthetic pointers (tests); dragging still works without it
+  svg.querySelector('#ha').addEventListener('pointerdown', (e) => { drag = a; try { svg.setPointerCapture(e.pointerId); } catch { /* noop */ } });
+  svg.querySelector('#hb').addEventListener('pointerdown', (e) => { drag = b; try { svg.setPointerCapture(e.pointerId); } catch { /* noop */ } });
   svg.addEventListener('pointermove', (e) => { if (!drag) return; const p = toLocal(e); const v = fromPx(p.x, p.y); drag.x = Math.max(-1.25, Math.min(1.25, v.x)); drag.y = Math.max(-1.25, Math.min(1.25, v.y)); update(); });
   svg.addEventListener('pointerup', () => (drag = null));
   update();
@@ -1144,227 +1360,5 @@ function cosineMatrix() {
   }
 }
 
-// ---------------------------------------------------------------- 04 exact-scan animation
-function scanAnimation() {
-  const svg = $('#scan-svg');
-  const COLS = 28, ROWS = 12, CW = 11, CH = 11, GAP = 3, X0 = 14, Y0 = 40;
-  const TOTAL_ROWS = data.count, cells = COLS * ROWS;
-  el('text', { x: X0, y: 22, fill: '#8b94a7', 'font-size': 11 }, svg).textContent = `Movies table — each cell ≈ ${Math.round(TOTAL_ROWS / cells)} rows`;
-  el('text', { x: 420, y: 22, fill: '#8b94a7', 'font-size': 11 }, svg).textContent = 'TOP 10';
-  const grid = el('g', {}, svg);
-  const cellEls = [];
-  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++)
-    cellEls.push(el('rect', { x: X0 + c * (CW + GAP), y: Y0 + r * (CH + GAP), width: CW, height: CH, rx: 2, fill: '#1b2232' }, grid));
-  const dists = cellEls.map(() => 0.25 + Math.random() * 0.5);
-  // Plant some clear winners so the top-10 is visually distinct.
-  for (let k = 0; k < 14; k++) dists[Math.floor(Math.random() * cells)] = 0.1 + Math.random() * 0.12;
-
-  const resG = el('g', {}, svg);
-  const slots = Array.from({ length: 10 }, (_, i) => el('rect', { x: 420, y: Y0 + i * 17, width: 80, height: 13, rx: 3, fill: '#1b2232', stroke: '#273043' }, resG));
-  const slotTxt = Array.from({ length: 10 }, (_, i) => el('text', { x: 426, y: Y0 + i * 17 + 10, fill: '#e6e9f0', 'font-size': 9, 'font-family': 'monospace' }, resG));
-  const cursor = el('rect', { width: CW + 4, height: CH + 4, rx: 3, fill: 'none', stroke: '#f6e05e', 'stroke-width': 1.5, opacity: 0 }, svg);
-  const status = $('#scan-status');
-  const heat = (d) => { const t = Math.max(0, Math.min(1, (0.75 - d) / 0.65)); return `rgb(${Math.round(27 + t * 97)}, ${Math.round(34 + t * 122)}, ${Math.round(50 + t * 205)})`; };
-
-  let running = false;
-  $('#scan-play').addEventListener('click', async () => {
-    if (running) return; running = true; $('#scan-play').disabled = true;
-    cellEls.forEach((c) => c.setAttribute('fill', '#1b2232'));
-    slots.forEach((s) => s.setAttribute('stroke', '#273043')); slotTxt.forEach((t) => (t.textContent = ''));
-    cursor.setAttribute('opacity', 1);
-    const perTick = reduceMotion ? cells : 3;
-    for (let i = 0; i < cells; i += perTick) {
-      for (let k = i; k < Math.min(cells, i + perTick); k++) {
-        const c = cellEls[k];
-        c.setAttribute('fill', heat(dists[k]));
-        cursor.setAttribute('x', +c.getAttribute('x') - 2); cursor.setAttribute('y', +c.getAttribute('y') - 2);
-      }
-      status.textContent = `${fmt(TOTAL_ROWS)} rows · ${fmt(Math.min(TOTAL_ROWS, Math.round((i + perTick) / cells * TOTAL_ROWS)))} compared`;
-      await sleep(12);
-    }
-    cursor.setAttribute('opacity', 0);
-    status.textContent = `${fmt(TOTAL_ROWS)} rows · ${fmt(TOTAL_ROWS)} compared · sorting…`;
-    await sleep(300);
-    const top = dists.map((d, i) => [d, i]).sort((a, b) => a[0] - b[0]).slice(0, 10);
-    for (let k = 0; k < 10; k++) {
-      const [d, i] = top[k];
-      cellEls[i].setAttribute('fill', '#f6e05e');
-      slots[k].setAttribute('stroke', '#f6e05e');
-      slotTxt[k].textContent = `#${k + 1}  d=${d.toFixed(3)}`;
-      await sleep(reduceMotion ? 0 : 80);
-    }
-    status.textContent = `${fmt(TOTAL_ROWS)} rows · ${fmt(TOTAL_ROWS)} compared · 10 returned · exact`;
-    running = false; $('#scan-play').disabled = false;
-  });
-}
-
-// ---------------------------------------------------------------- 05 DiskANN-style greedy search
-function annAnimation() {
-  const svg = $('#ann-svg');
-  const W = 520, H = 420, N = 70, K = 4;
-  const rnd = mulberry32(7);
-  const nodes = Array.from({ length: N }, () => ({ x: 30 + rnd() * (W - 60), y: 30 + rnd() * (H - 60) }));
-  // kNN graph plus a few long-range edges (what makes DiskANN/HNSW navigable).
-  const adj = nodes.map(() => new Set());
-  nodes.forEach((p, i) => {
-    nodes.map((q, j) => [Math.hypot(p.x - q.x, p.y - q.y), j]).sort((a, b) => a[0] - b[0]).slice(1, K + 1)
-      .forEach(([, j]) => { adj[i].add(j); adj[j].add(i); });
-  });
-  for (let k = 0; k < 10; k++) { const i = Math.floor(rnd() * N), j = Math.floor(rnd() * N); if (i !== j) { adj[i].add(j); adj[j].add(i); } }
-  // Entry point: the medoid.
-  const entry = nodes.map((p, i) => [nodes.reduce((s, q) => s + Math.hypot(p.x - q.x, p.y - q.y), 0), i]).sort((a, b) => a[0] - b[0])[0][1];
-
-  const edgesG = el('g', { stroke: '#273043', 'stroke-width': 1 }, svg);
-  const edgeEls = {};
-  nodes.forEach((p, i) => adj[i].forEach((j) => { if (i < j) edgeEls[`${i}-${j}`] = el('line', { x1: p.x, y1: p.y, x2: nodes[j].x, y2: nodes[j].y }, edgesG); }));
-  const pathG = el('g', { stroke: '#f6e05e', 'stroke-width': 2.5, 'stroke-linecap': 'round' }, svg);
-  const nodesG = el('g', {}, svg);
-  const nodeEls = nodes.map((p) => el('circle', { cx: p.x, cy: p.y, r: 4.5, fill: '#4a5568' }, nodesG));
-  nodeEls[entry].setAttribute('fill', '#7c9cff'); nodeEls[entry].setAttribute('r', 7);
-  el('text', { x: nodes[entry].x + 10, y: nodes[entry].y + 4, fill: '#7c9cff', 'font-size': 11 }, svg).textContent = 'entry point';
-  const query = el('g', { opacity: 0 }, svg);
-  el('circle', { r: 8, fill: 'none', stroke: '#f6e05e', 'stroke-width': 2 }, query);
-  el('circle', { r: 2.5, fill: '#f6e05e' }, query);
-  const truth = el('circle', { r: 9, fill: 'none', stroke: '#68d391', 'stroke-width': 1.5, 'stroke-dasharray': '3 3', opacity: 0 }, svg);
-  const hint = el('text', { x: 14, y: 22, fill: '#8b94a7', 'font-size': 11 }, svg);
-  hint.textContent = `${N} vectors · each linked to ~${K} neighbours · click to search`;
-  $('#ann-total').textContent = N;
-
-  let busy = false;
-  svg.addEventListener('click', async (e) => {
-    if (busy) return; busy = true;
-    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
-    const q = pt.matrixTransform(svg.getScreenCTM().inverse());
-    query.setAttribute('transform', `translate(${q.x} ${q.y})`); query.setAttribute('opacity', 1);
-    truth.setAttribute('opacity', 0); pathG.innerHTML = '';
-    nodeEls.forEach((c, i) => { c.setAttribute('fill', i === entry ? '#7c9cff' : '#4a5568'); c.setAttribute('r', i === entry ? 7 : 4.5); });
-    Object.values(edgeEls).forEach((l) => l.setAttribute('stroke', '#273043'));
-
-    const dist = (i) => Math.hypot(nodes[i].x - q.x, nodes[i].y - q.y);
-    const trueNearest = nodes.map((_, i) => i).sort((a, b) => dist(a) - dist(b))[0];
-
-    // Greedy best-first with a small beam (DiskANN's search list), visited counter included.
-    let cur = entry, visited = new Set([entry]);
-    nodeEls[cur].setAttribute('fill', '#f6e05e');
-    $('#ann-visited').textContent = visited.size; $('#ann-recall').textContent = '…';
-    while (true) {
-      await sleep(reduceMotion ? 0 : 260);
-      let best = cur, bestD = dist(cur);
-      for (const j of adj[cur]) {
-        visited.add(j);
-        nodeEls[j].setAttribute('fill', '#a0aec0');
-        edgeEls[`${Math.min(cur, j)}-${Math.max(cur, j)}`]?.setAttribute('stroke', '#718096');
-        if (dist(j) < bestD) { best = j; bestD = dist(j); }
-      }
-      $('#ann-visited').textContent = visited.size;
-      if (best === cur) break;
-      el('line', { x1: nodes[cur].x, y1: nodes[cur].y, x2: nodes[best].x, y2: nodes[best].y }, pathG);
-      nodeEls[best].setAttribute('fill', '#f6e05e'); nodeEls[best].setAttribute('r', 6.5);
-      cur = best;
-    }
-    truth.setAttribute('cx', nodes[trueNearest].x); truth.setAttribute('cy', nodes[trueNearest].y); truth.setAttribute('opacity', 1);
-    const ok = cur === trueNearest;
-    $('#ann-recall').textContent = ok ? 'yes ✓' : 'no — local optimum';
-    $('#ann-recall').style.color = ok ? '#68d391' : '#fc8181';
-    hint.textContent = ok
-      ? `found the true nearest after visiting ${visited.size} of ${N} (${Math.round(visited.size / N * 100)}%)`
-      : `stuck in a local optimum — real indexes widen the beam (search list) to recover recall`;
-    busy = false;
-  });
-}
-
-// ---------------------------------------------------------------- 06 pipeline diagram
-// Shared SVG helpers for the flow diagrams (06 pipeline, 07 RAG).
-function flowKit(svg, prefix) {
-  svg.innerHTML = `<defs>
-    <marker id="${prefix}a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#637089"/></marker>
-    <marker id="${prefix}q" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f6e05e"/></marker>
-  </defs>`;
-  const box = (x, y, w, h, title, sub, color = '#273043') => {
-    const g = el('g', {}, svg);
-    el('rect', { x, y, width: w, height: h, rx: 10, fill: '#151b28', stroke: color, 'stroke-width': 1.5 }, g);
-    el('text', { x: x + w / 2, y: y + (sub ? 26 : h / 2 + 5), fill: '#e6e9f0', 'font-size': 13, 'font-weight': 600, 'text-anchor': 'middle' }, g).textContent = title;
-    if (sub) el('text', { x: x + w / 2, y: y + 46, fill: '#8b94a7', 'font-size': 11, 'text-anchor': 'middle', 'font-family': 'monospace' }, g).textContent = sub;
-    return { x, y, w, h };
-  };
-  // Labels get a dark halo (paint-order) so they stay legible where they cross a path.
-  const label = (x, y, text, anchor = 'middle') => el('text', { x, y, fill: '#8b94a7', 'font-size': 10, 'text-anchor': anchor, 'paint-order': 'stroke', stroke: '#0f131c', 'stroke-width': 5, 'stroke-linejoin': 'round' }, svg).textContent = text;
-  const path = (d, cls) => {
-    const p = el('path', { d, fill: 'none', stroke: cls === 'query' ? '#f6e05e' : '#637089', 'stroke-width': 1.5, 'marker-end': cls === 'query' ? `url(#${prefix}q)` : `url(#${prefix}a)`, 'stroke-dasharray': '6 5' }, svg);
-    if (!reduceMotion) el('animate', { attributeName: 'stroke-dashoffset', from: 22, to: 0, dur: '1.2s', repeatCount: 'indefinite' }, p);
-  };
-  const arrow = (a, b, text, cls = 'build') => {
-    const x1 = a.x + a.w, y1 = a.y + a.h / 2, x2 = b.x, y2 = b.y + b.h / 2;
-    const mx = (x1 + x2) / 2;
-    path(`M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`, cls);
-    if (text) label(mx, (y1 + y2) / 2 - 8, text);
-  };
-  const heading = (x, y, text, color) => el('text', { x, y, fill: color, 'font-size': 11, 'font-family': 'monospace', 'letter-spacing': 1 }, svg).textContent = text;
-  return { box, label, path, arrow, heading };
-}
-
-// ---------------------------------------------------------------- 06 pipeline diagram
-function pipelineDiagram() {
-  const svg = $('#pipeline-svg');
-  const { box, label, path, arrow } = flowKit(svg, 'p');
-
-  // Build-time row
-  el('text', { x: 20, y: 24, fill: '#4fd1c5', 'font-size': 11, 'font-family': 'monospace', 'letter-spacing': 1 }, svg).textContent = 'BUILD TIME';
-  const ml = box(20, 40, 150, 60, 'MovieLens CSVs', 'import');
-  const tm = box(20, 120, 150, 60, 'TMDB API', 'enrich');
-  const txt = box(230, 80, 170, 60, 'Composed text', 'BuildDocumentText');
-  const ol = box(460, 80, 170, 60, 'Embedding model', data.model, '#7c9cff');
-  const db = box(700, 40, 180, 140, 'SQL Server 2025', 'Movies.Embedding', '#4fd1c5');
-  el('text', { x: 790, y: 118, fill: '#8b94a7', 'font-size': 10, 'text-anchor': 'middle', 'font-family': 'monospace' }, svg).textContent = `vector(${data.dimensions})`;
-  el('text', { x: 790, y: 136, fill: '#8b94a7', 'font-size': 10, 'text-anchor': 'middle', 'font-family': 'monospace' }, svg).textContent = '+ Title, Year, Genres…';
-  el('text', { x: 790, y: 160, fill: '#637089', 'font-size': 10, 'text-anchor': 'middle' }, svg).textContent = '(optional: DiskANN index)';
-  arrow(ml, txt, 'title · genres · tags'); arrow(tm, txt, 'overview');
-  arrow(txt, ol, 'text'); arrow(ol, { x: db.x, y: db.y + 20, w: 0, h: 60 }, `${data.dimensions} floats`);
-
-  // Query-time row
-  el('text', { x: 20, y: 214, fill: '#f6e05e', 'font-size': 11, 'font-family': 'monospace', 'letter-spacing': 1 }, svg).textContent = 'QUERY TIME';
-  const uq = box(230, 200, 170, 50, '“lonely robot…”', 'user text', '#f6e05e');
-  const res = box(920, 200, 160, 50, 'Top-10 results', 'ORDER BY distance', '#f6e05e');
-  // query text → model (enters from below), model → DB (lower edge), DB → results
-  path(`M${uq.x + uq.w} ${uq.y + 25} C${ol.x + 40} ${uq.y + 25} ${ol.x + 60} ${ol.y + ol.h + 30} ${ol.x + 60} ${ol.y + ol.h}`, 'query');
-  label(ol.x + 10, uq.y - 2, 'embed once');
-  path(`M${ol.x + ol.w} ${ol.y + 50} C${ol.x + ol.w + 35} ${ol.y + 50} ${db.x - 35} ${db.y + 120} ${db.x} ${db.y + 120}`, 'query');
-  label(ol.x + ol.w + 35, ol.y + 75, 'query vector');
-  path(`M${db.x + db.w / 2} ${db.y + db.h} C${db.x + db.w / 2} ${res.y + 25} ${res.x - 40} ${res.y + 25} ${res.x} ${res.y + 25}`, 'query');
-  label(db.x + db.w / 2 + 50, res.y + 12, 'VECTOR_DISTANCE');
-}
-
-// ---------------------------------------------------------------- 07 RAG flow
-function ragDiagram() {
-  const svg = $('#rag-svg');
-  const { box, label, path, arrow, heading } = flowKit(svg, 'r');
-  const Y = '#f6e05e', T = '#4fd1c5', B = '#7c9cff';
-
-  heading(16, 22, 'OFFLINE · once per document', T);
-  const docs = box(16, 36, 110, 54, 'Documents', 'PDF, wiki, tickets');
-  const embedA = box(172, 36, 84, 54, 'Embed', 'per chunk', B);
-  const db = box(316, 36, 228, 84, 'SQL Server', 'Chunks', T);
-  el('text', { x: 430, y: 104, fill: '#8b94a7', 'font-size': 10, 'text-anchor': 'middle', 'font-family': 'monospace' }, svg).textContent = 'Text · Embedding · Dept · ACL';
-  arrow(docs, embedA, 'chunks');
-  arrow(embedA, db, `vector(${data.dimensions})`);
-
-  heading(16, 186, 'ONLINE · every question', Y);
-  const user = box(16, 200, 120, 54, 'User asks', '"how do we…?"', Y);
-  const embedQ = box(176, 200, 100, 54, 'Embed', 'one model call', B);
-  const llm = box(385, 168, 90, 40, 'LLM', null, B);
-  const answer = box(330, 240, 214, 54, 'Grounded answer', 'with citations', Y);
-  arrow(user, embedQ, null, 'query');
-  // query vector up into the DB; permissions are a plain WHERE on the same row
-  path(`M${embedQ.x + embedQ.w} 227 C300 227 300 100 ${db.x} 100`, 'query');
-  label(276, 150, 'WHERE user may read', 'end');
-  label(276, 163, 'ORDER BY distance TOP 5', 'end');
-  // top-k chunks straight down into the prompt, then the answer
-  path(`M430 ${db.y + db.h} L430 ${llm.y}`, 'query');
-  label(440, 150, 'top-5 chunks + question', 'start');
-  path(`M430 ${llm.y + llm.h} L430 ${answer.y}`, 'query');
-}
-
 // ---------------------------------------------------------------- utils
-function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
-function mulberry32(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

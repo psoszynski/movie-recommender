@@ -440,11 +440,227 @@ try {
   await sleep(200);
   await setMode('genre');
 
+  // ---- Phase B: narrative re-cut, hero cloud, updated chart -------------------------
+  const navObj = JSON.parse(await evaluate(`(() => {
+    const ids = [...document.querySelectorAll('main > section')].map((s) => s.id);
+    const links = [...document.querySelectorAll('.topnav a')].map((a) => a.getAttribute('href'));
+    return JSON.stringify({ ids, missing: links.filter((h) => !document.querySelector(h)) });
+  })()`));
+  check('sections follow the question-driven order 01–08',
+    navObj.ids.join(',') === 'question,meaning,search,universe,findings,mystery,lessons,conclusion',
+    navObj.ids.join(','));
+  check('every topnav link resolves to a section', navObj.missing.length === 0, navObj.missing.join(','));
+  check('skip-to-content link present', (await evaluate(`!!document.querySelector('.skip-link')`)) === true);
+  check('no horizontal overflow at desktop width',
+    (await evaluate(`document.documentElement.scrollWidth <= window.innerWidth + 1`)) === true);
+
+  const heroObj = JSON.parse(await evaluate(`(() => {
+    const c = document.querySelector('#hero-cloud');
+    if (!c) return JSON.stringify({ ok: false });
+    return JSON.stringify({ ok: !!c.getContext('2d') && c.width > 0 && c.height > 0, w: c.clientWidth });
+  })()`));
+  check('hero Canvas 2D preview present and sized', heroObj.ok === true && heroObj.w > 100, JSON.stringify(heroObj));
+  const spinObj = JSON.parse(await evaluate(`(async () => {
+    const c = document.querySelector('#hero-cloud');
+    const a = c.toDataURL();
+    await new Promise((r) => setTimeout(r, 700));
+    return JSON.stringify({ changed: a !== c.toDataURL() });
+  })()`));
+  check('hero cloud animates (slow rotation live)', spinObj.changed === true);
+
+  const chartObj = JSON.parse(await evaluate(`(() => {
+    const svg = document.querySelector('#results-chart');
+    const n = (c) => svg.querySelectorAll('.' + c).length;
+    const ticks = [...svg.querySelectorAll('text')].map((t) => ({ v: t.textContent, anchor: t.getAttribute('text-anchor') })).filter((t) => t.anchor === 'end' && t.v.endsWith('%')).map((t) => t.v);
+    const base = svg.querySelector('line[stroke-dasharray="6 5"]');
+    return JSON.stringify({ exact: n('b-exact'), content: n('b-content'), pca: n('b-pca'), pca2: n('b-pca2'), base: !!base, baseTitle: base ? base.querySelector('title').textContent : '', ticks });
+  })()`));
+  check('chart carries all four matched series (A/B × exact/PCA)',
+    chartObj.exact === 4 && chartObj.content === 4 && chartObj.pca === 4 && chartObj.pca2 === 4, JSON.stringify(chartObj));
+  check('chart keeps the random baseline line, sourced from JSON',
+    chartObj.base === true && /random baseline \(full metadata\): \d+\.\d%/.test(chartObj.baseTitle), chartObj.baseTitle);
+  check('chart axis ticks are round percentages', chartObj.ticks.join(',') === '0%,20%,40%,60%', chartObj.ticks.join(','));
+
+  const proseObj = JSON.parse(await evaluate(`JSON.stringify({
+    shared: document.querySelector('#res-shared10')?.textContent,
+    base: document.querySelector('#res-shared-base')?.textContent,
+    pres: document.querySelector('#res-preserve')?.textContent,
+    presRand: document.querySelector('#res-preserve-rand')?.textContent,
+  })`));
+  check('81.0% vs 48.3% shared-genre finding surfaced in prose',
+    proseObj.shared === '81.0%' && proseObj.base === '48.3%', JSON.stringify(proseObj));
+  check('neighbour preservation vs random expectation k/(N−1) surfaced',
+    proseObj.pres === '1.4%' && proseObj.presRand === '0.06%', JSON.stringify(proseObj));
+
+  // §06 button must configure the universe in one click (state, not just scroll)
+  await evaluate(`document.querySelector('#mystery-repro').click()`);
+  await sleep(700);
+  const mState = await state();
+  const mHidden = (await state()).hiddenGenres;
+  const mSel = await evaluate(`document.querySelector('#opt-colorby').value`);
+  check('mystery button: content-only + Action-only + neutral colouring',
+    mState.dsName === 'contentOnly' && mState.colorMode === 'none' && mSel === 'none' && mHidden.length > 15,
+    `${mState.dsName}/${mState.colorMode}/${mSel}/hidden=${mHidden.length}`);
+  // restore the documented defaults for the evidence screenshots that follow
+  await evaluate(`(() => { const r = document.querySelector('input[name="ds-input"][value="full"]'); r.checked = true; r.dispatchEvent(new Event('change')); })()`);
+  await evaluate(`document.querySelector('#genre-showall-vis').click()`);
+  await setMode('genre');
+  await sleep(300);
+
+  // ---- Phase C: restored educational visualisations --------------------------------
+  await evaluate(`(() => { const d = [...document.querySelectorAll('.impl-details')]; [0, 2, 3].forEach((i) => { if (d[i]) d[i].open = true; }); })()`);
+  const embObj = JSON.parse(await evaluate(`(() => {
+    const bars = document.querySelectorAll('#embed-bars rect').length;
+    const opts = document.querySelectorAll('#embed-pick option').length;
+    const pick = document.querySelector('#embed-pick');
+    pick.value = pick.options[3].value;
+    pick.dispatchEvent(new Event('change'));
+    return JSON.stringify({ bars, opts, tail: document.querySelector('#embed-tail').textContent.slice(0, 1) });
+  })()`));
+  check('real-vector bars: 1,998 components + 4-title featured picker',
+    embObj.bars === 1998 && embObj.opts === 4 && embObj.tail === '[', JSON.stringify(embObj));
+  const playObj = JSON.parse(await evaluate(`(() => {
+    const svg = document.querySelector('#dist-svg');
+    const sim0 = document.querySelector('#m-sim').textContent;
+    const guard0 = document.querySelector('#m-guard').hidden;
+    const sr = svg.getBoundingClientRect(), sc = sr.width / 420;
+    const at = (x, y, id) => svg.dispatchEvent(new PointerEvent('pointermove', { pointerId: id, clientX: sr.x + x * sc, clientY: sr.y + y * sc, bubbles: true }));
+    const down = (id, x, y) => svg.querySelector('#ha').dispatchEvent(new PointerEvent('pointerdown', { pointerId: id, clientX: sr.x + x * sc, clientY: sr.y + y * sc, bubbles: true }));
+    down(7, 330, 165); at(210, 210, 7);                       // drag a onto the origin
+    svg.dispatchEvent(new PointerEvent('pointerup', { pointerId: 7, bubbles: true }));
+    const guard1 = !document.querySelector('#m-guard').hidden, sim1 = document.querySelector('#m-sim').textContent;
+    down(8, 210, 210); at(330, 165, 8);                       // drag it back out
+    svg.dispatchEvent(new PointerEvent('pointerup', { pointerId: 8, bubbles: true }));
+    return JSON.stringify({ sim0, guard0, guard1, sim1, sim2: document.querySelector('#m-sim').textContent });
+  })()`));
+  check('playground: live readouts, zero-length guard, drag recovery',
+    playObj.sim0 !== '–' && playObj.guard0 === true && playObj.guard1 === true &&
+    playObj.sim1 === '–' && playObj.sim2 !== '–', JSON.stringify(playObj));
+  const matObj = JSON.parse(await evaluate(`(() => {
+    const kids = [...document.querySelector('#cos-matrix').children];
+    return JSON.stringify({ n: kids.length, diag: kids[6] ? kids[6].textContent : '', hdr: kids[1] ? kids[1].textContent : '' });
+  })()`));
+  check('cosine matrix: 4×4 from the real featured vectors',
+    matObj.n === 25 && matObj.diag === '0.000' && matObj.hdr.length > 0, JSON.stringify(matObj));
+  const ragObj = JSON.parse(await evaluate(`(() => {
+    const svg = document.querySelector('#rag-svg');
+    return JSON.stringify({ boxes: svg.querySelectorAll('rect').length, arrows: svg.querySelectorAll('line').length });
+  })()`));
+  check('RAG diagram: six-stage simplified pipeline, static (no animation)',
+    ragObj.boxes === 6 && ragObj.arrows === 5, JSON.stringify(ragObj));
+
+  // ---- Phase D: guided experiments (state + captions + reset) ----------------------
+  const stripObj = JSON.parse(await evaluate(`JSON.stringify({
+    chips: document.querySelectorAll('.exp-chips .chip').length,
+    panelHidden: document.querySelector('#exp-panel').hidden,
+  })`));
+  check('experiment strip: four chips, panel closed until a chip is clicked',
+    stripObj.chips === 4 && stripObj.panelHidden === true, JSON.stringify(stripObj));
+
+  // empty string = defaults intact; otherwise a comma list of the mismatches.
+  // Camera gets a ~1° tolerance: auto-rotate resumes after reset (documented default),
+  // so a frame or two of drift between the click and the read is expected.
+  const defaultsBad = async () => {
+    const st = await state();
+    const bad = [];
+    if (st.dsName !== 'full') bad.push(`ds=${st.dsName}`);
+    if (st.colorMode !== 'genre') bad.push(`color=${st.colorMode}`);
+    if (st.hiddenGenres.length) bad.push(`hidden=${st.hiddenGenres.length}`);
+    if (st.pinned !== -1) bad.push(`pinned=${st.pinned}`);
+    if (st.activeQuery !== -1) bad.push(`q=${st.activeQuery}`);
+    if (Math.abs(st.cam[0]) > 0.08 || Math.abs(st.cam[1] - 0.6) > 0.08 || Math.abs(st.cam[2] - 3.2) > 0.08) {
+      bad.push(`cam=${st.cam.map((v) => v.toFixed(3)).join(',')}`);
+    }
+    if (Math.abs(st.target[0]) > 1e-6 || Math.abs(st.target[1]) > 1e-6 || Math.abs(st.target[2]) > 1e-6) bad.push('target drifted');
+    return bad.join(' ');
+  };
+  await evaluate(`document.querySelector('.exp-chips .chip[data-exp="0"]').click()`);
+  const e1a = await state();
+  await evaluate(`document.querySelector('#exp-next').click()`);
+  const e1b = await state();
+  const e1cap = await evaluate(`document.querySelector('#exp-caption').textContent`);
+  check('E1: content-only + neutral, then genre reveal with the measured share',
+    e1a.dsName === 'contentOnly' && e1a.colorMode === 'none' &&
+    e1b.colorMode === 'genre' && e1cap.includes('81.0%') && e1cap.includes('48.3%'),
+    `${e1a.dsName}/${e1a.colorMode} -> ${e1b.colorMode}`);
+  await evaluate(`document.querySelector('#exp-reset').click()`);
+  const dE1 = await defaultsBad();
+  check('E1 reset restores documented defaults', dE1 === '', dE1);
+
+  await evaluate(`document.querySelector('.exp-chips .chip[data-exp="1"]').click()`);
+  const e2a = await state();
+  const hash0 = e2a.posHash;
+  await evaluate(`document.querySelector('#exp-next').click()`);
+  const e2b = await state();
+  await evaluate(`document.querySelector('#exp-next').click()`);
+  const e2c = await state();
+  check('E2: Action-only neutral with curated camera; reveals style then source',
+    e2a.dsName === 'contentOnly' && e2a.colorMode === 'none' && e2a.hiddenGenres.length > 15 &&
+    Math.abs(e2a.target[0] + 0.12) < 1e-3 && e2b.colorMode === 'style' && e2c.colorMode === 'source',
+    `${e2a.colorMode}/${e2a.hiddenGenres.length}/${e2b.colorMode}/${e2c.colorMode}`);
+  check('E2 reveals recolour without moving a single point', e2a.posHash === e2c.posHash);
+  await evaluate(`document.querySelector('#exp-reset').click()`);
+  const dE2 = await defaultsBad();
+  check('E2 reset restores documented defaults', dE2 === '', dE2);
+
+  await evaluate(`document.querySelector('.exp-chips .chip[data-exp="2"]').click()`);
+  const e3a = await state();
+  await evaluate(`document.querySelector('#exp-next').click()`);
+  const e3cap = await evaluate(`document.querySelector('#exp-caption').textContent`);
+  check('E3: pins Jumanji with true-neighbour lines, reveal quotes FULL-dataset figures',
+    e3a.pinned === 1 && e3a.dsName === 'full' && e3cap.includes('1.6%') &&
+    e3cap.includes('51.9%') && e3cap.includes('40.7%'),
+    `pinned=${e3a.pinned}`);
+  // switching dataset mid-experiment must re-source the caption from the JSON
+  await evaluate(`(() => { const r = document.querySelector('input[name="ds-input"][value="contentOnly"]'); r.checked = true; r.dispatchEvent(new Event('change')); })()`);
+  const e3cap2 = await evaluate(`document.querySelector('#exp-caption').textContent`);
+  check('E3 caption follows the active dataset (content-only figures after switch)',
+    e3cap2.includes('1.4%') && e3cap2.includes('39.0%') && e3cap2.includes('29.0%'), e3cap2.slice(0, 80));
+  await evaluate(`document.querySelector('#exp-reset').click()`);
+  const dE3 = await defaultsBad();
+  check('E3 reset restores documented defaults', dE3 === '', dE3);
+
+  await evaluate(`document.querySelector('.exp-chips .chip[data-exp="3"]').click()`);
+  const e4a = await state();
+  await evaluate(`document.querySelector('#exp-next').click()`);
+  const e4b = await state();
+  const e4cap = await evaluate(`document.querySelector('#exp-caption').textContent`);
+  check('E4: query first, dataset switch shows ranking vs membership delta',
+    e4a.activeQuery === 0 && e4a.dsName === 'full' && e4b.dsName === 'contentOnly' &&
+    /Of the top 8, 4 also appear/.test(e4cap) && /7 of the 8 slots changed occupant/.test(e4cap),
+    `${e4a.activeQuery} -> ${e4b.dsName}`);
+  await evaluate(`document.querySelector('#exp-reset').click()`);
+  const dE4 = await defaultsBad();
+  check('E4 reset restores documented defaults', dE4 === '', dE4);
+
+  // ---- Phase E: uniform point size touches the SIZE buffer only ---------------------
+  const uBase = await state();
+  await evaluate(`document.querySelector('#opt-uniform').click()`);
+  const uOn = await state();
+  const uNote = await evaluate(`!document.querySelector('#uniform-note').hidden`);
+  await evaluate(`document.querySelector('#opt-uniform').click()`);
+  const uOff = await state();
+  check('uniform point size: sizes change, positions/colours do not; note explains attenuation',
+    uOn.sizeHash !== uBase.sizeHash && uOn.posHash === uBase.posHash &&
+    uOn.colHash === uBase.colHash && uNote === true && uOff.sizeHash === uBase.sizeHash,
+    `size=${uOn.sizeHash !== uBase.sizeHash} pos=${uOn.posHash === uBase.posHash} col=${uOn.colHash === uBase.colHash}`);
+
+  // evidence shot: E2 mid-walkthrough — the two Action islands under the curated camera
+  await evaluate(`document.querySelector('.exp-chips .chip[data-exp="1"]').click()`);
+  // frame chips + caption panel + canvas top together
+  await evaluate(`window.scrollTo({ top: document.getElementById('exp-strip').getBoundingClientRect().top + window.scrollY - 8, behavior: 'instant' })`);
+  await sleep(900);
+  const shotE2 = await send('Page.captureScreenshot', { format: 'png' });
+  writeFileSync(`${SCRATCH}/shot-exp2.png`, Buffer.from(shotE2.data, 'base64'));
+  console.log('  info  screenshot → shot-exp2.png');
+  await evaluate(`document.querySelector('#exp-reset').click()`);
+  await sleep(200);
+
   // ---- screenshots as evidence ------------------------------------------------------
   for (const [mode, file] of [['genre', 'shot-genre.png'], ['style', 'shot-style.png']]) {
     await setMode(mode);
     // the universe section sits below the fold — bring the canvas into view first
-    await evaluate(`document.querySelector('#space-canvas').scrollIntoView({ block: 'center' })`);
+    await evaluate(`document.querySelector('#space-canvas').scrollIntoView({ block: 'center', behavior: 'instant' })`);
     await sleep(400);
     const shot = await send('Page.captureScreenshot', { format: 'png' });
     writeFileSync(`${SCRATCH}/${file}`, Buffer.from(shot.data, 'base64'));
@@ -463,6 +679,53 @@ try {
   check('debug hook inert without ?debug=1', hookless === 'undefined', hookless);
   const legendWorks = await evaluate(`document.querySelectorAll('#genre-legend > div').length > 0`);
   check('plain page still boots (genre legend populated)', legendWorks === true);
+
+  // ---- responsive: compact mobile menu replaces (never removes) the nav -------------
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await send('Page.navigate', { url: PLAIN });
+  await new Promise((res) => {
+    const fn = (msg) => { if (msg.method === 'Page.loadEventFired') { eventFns.delete(fn); res(); } };
+    eventFns.add(fn);
+    setTimeout(res, 15000);
+  });
+  await sleep(2000);
+  const mobObj = JSON.parse(await evaluate(`(() => {
+    const menu = document.querySelector('.topnav-menu');
+    const sum = menu.querySelector('summary');
+    sum.click();
+    const open = menu.open;
+    const links = document.querySelectorAll('.topnav-menu-nav a').length;
+    const overflow = document.documentElement.scrollWidth > window.innerWidth + 1;
+    sum.click();
+    return JSON.stringify({
+      menuShown: getComputedStyle(menu).display !== 'none',
+      inlineNavHidden: getComputedStyle(document.querySelector('.topnav')).display === 'none',
+      open, links, overflow,
+    });
+  })()`));
+  check('mobile: compact menu shown, inline nav hidden, menu opens with 8 links',
+    mobObj.menuShown && mobObj.inlineNavHidden && mobObj.open && mobObj.links === 8, JSON.stringify(mobObj));
+  check('mobile: no horizontal overflow at 390px', mobObj.overflow === false);
+  await send('Emulation.clearDeviceMetricsOverride');
+
+  // ---- reduced motion: one static hero frame, no auto-rotate -------------------------
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await send('Page.navigate', { url: PAGE });
+  await new Promise((res) => {
+    const fn = (msg) => { if (msg.method === 'Page.loadEventFired') { eventFns.delete(fn); res(); } };
+    eventFns.add(fn);
+    setTimeout(res, 15000);
+  });
+  await sleep(2500);
+  const rmObj = JSON.parse(await evaluate(`(async () => {
+    const c = document.querySelector('#hero-cloud');
+    const a = c.toDataURL();
+    await new Promise((r) => setTimeout(r, 700));
+    return JSON.stringify({ static: a === c.toDataURL(), autoRotate: window.__viz.state().autoRotate });
+  })()`));
+  check('reduced motion: hero cloud renders one static frame, auto-rotate off',
+    rmObj.static === true && rmObj.autoRotate === false, JSON.stringify(rmObj));
+  await send('Emulation.setEmulatedMedia', { features: [] });
 
   // ---- console cleanliness -----------------------------------------------------------
   check('no page exceptions / console errors during the whole run', errors.length === 0, errors.slice(0, 5).join(' | '));
