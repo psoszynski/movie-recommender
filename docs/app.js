@@ -191,6 +191,25 @@ function embeddingDemo() {
 function vectorSpace() {
   const host = $('#space-canvas');
   const tooltip = $('#space-tooltip');
+  const srcCount = (tmdb) => data.movies.filter((m) => (tmdb ? m.s === 'tmdb' : m.s !== 'tmdb')).length;
+  document.querySelectorAll('[data-src-ml]').forEach((e) => { e.textContent = fmt(srcCount(false)); });
+  document.querySelectorAll('[data-src-tm]').forEach((e) => { e.textContent = fmt(srcCount(true)); });
+  // Source record panels: one recognisable row per source, overwritten from the live export.
+  const mlEx = movies.find((m) => m.s !== 'tmdb' && m.t === 'Toy Story') ?? movies[0];
+  const tmEx = movies.find((m) => m.s === 'tmdb' && m.t === 'Game of Thrones')
+    ?? movies.find((m) => m.s === 'tmdb') ?? movies[0];
+  const srcFill = {
+    'ml-t': `${mlEx.t} (${mlEx.y})`,
+    'ml-g': mlEx.g.replaceAll('|', ', '),
+    'ml-r': `${fmt(mlEx.n)} users · average ★ ${(mlEx.r ?? 0).toFixed(2)}`,
+    'tm-t': `${tmEx.t} (${tmEx.y}) · ${tmEx.ty === 'tv' ? 'series' : 'movie'}`,
+    'tm-v': `${fmt(tmEx.n)} voters · average ${((tmEx.r ?? 0) * 2).toFixed(1)}/10`,
+    'tm-s': `AvgRating ${(tmEx.r ?? 0).toFixed(2)} · RatingCount ${fmt(tmEx.n)}`,
+    'tm-o': `“${(tmEx.o ?? '').split('.')[0]}…”`,
+  };
+  for (const [k, v] of Object.entries(srcFill)) {
+    document.querySelectorAll(`[data-${k}]`).forEach((e) => { e.textContent = v; });
+  }
   document.querySelectorAll('[data-count]').forEach((e) => { e.textContent = fmt(data.count); });
   document.querySelectorAll('[data-dims]').forEach((e) => { e.textContent = fmt(data.dimensions); });
   // #space-count and #space-var follow the ACTIVE dataset — set by applyDataset below.

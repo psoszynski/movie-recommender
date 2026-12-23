@@ -454,6 +454,32 @@ try {
   check('no horizontal overflow at desktop width',
     (await evaluate(`document.documentElement.scrollWidth <= window.innerWidth + 1`)) === true);
 
+  const provObj = JSON.parse(await evaluate(`(() => {
+    const svg = document.querySelector('#corpus-svg');
+    if (!svg) return JSON.stringify({ ok: false });
+    const g = (sel) => svg.querySelector(sel)?.textContent ?? null;
+    return JSON.stringify({
+      ok: true,
+      ml: g('[data-src-ml]'), tm: g('[data-src-tm]'), total: g('[data-count]'), dims: g('[data-dims]'),
+      boxes: svg.querySelectorAll('rect').length,
+      attrib: [...document.querySelectorAll('#question p')].some((p) => p.textContent.includes('not endorsed or certified')),
+    });
+  })()`));
+  check('corpus provenance diagram: two open sources merge into the corpus, counts from JSON',
+    provObj.ok && provObj.ml === '9,742' && provObj.tm === '6,545' && provObj.total === '16,287' &&
+    provObj.dims === '1,998' && provObj.boxes === 4 && provObj.attrib === true,
+    JSON.stringify(provObj));
+  const srcObj = JSON.parse(await evaluate(`(() => {
+    const g = (sel) => document.querySelector(sel)?.textContent ?? null;
+    const links = [...document.querySelectorAll('#question a')].map((a) => a.getAttribute('href'));
+    return JSON.stringify({ ml: g('[data-ml-t]'), tm: g('[data-tm-t]'), ov: g('[data-tm-o]'),
+      links: links.filter((h) => h && (h.includes('grouplens') || h.includes('themoviedb'))).length });
+  })()`));
+  check('source record panels: live examples from the export + links to both sites',
+    srcObj.ml === 'Toy Story (1995)' && (srcObj.tm ?? '').includes('Game of Thrones') &&
+    (srcObj.ov ?? '').length > 20 && srcObj.links === 2,
+    JSON.stringify(srcObj));
+
   const heroObj = JSON.parse(await evaluate(`(() => {
     const c = document.querySelector('#hero-cloud');
     if (!c) return JSON.stringify({ ok: false });

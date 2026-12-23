@@ -106,6 +106,65 @@
          dimensions on this page are filled from the live data snapshot — nothing here is typed in by hand.</p>
     </div>
   </div>
+
+  <div class="card">
+    <h3>Where these titles come from <span class="pill">two open sources</span></h3>
+    <div class="diagram-scroll">
+    <svg id="corpus-svg" viewBox="0 0 720 132" role="img" aria-label="Corpus provenance: the MovieLens ml-latest-small dataset and the TMDB API merge into one corpus of titles, which is enriched with an overview per title and embedded into 1,998-dimensional vectors">
+      <defs>
+        <marker id="corpus-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0 0 L10 5 L0 10 z" fill="#7c9cff"/>
+        </marker>
+      </defs>
+      <g font-family="ui-monospace, Menlo, monospace" font-size="9" fill="#c6cddb" text-anchor="middle">
+        <rect x="4" y="10" width="204" height="48" rx="8" fill="#1b2232" stroke="#273043"/><text x="106" y="30">MovieLens — ml-latest-small<tspan x="106" dy="14"><tspan data-src-ml>9,742</tspan> titles · ratings · tags</tspan></text>
+        <rect x="4" y="74" width="204" height="48" rx="8" fill="#1b2232" stroke="#273043"/><text x="106" y="94">TMDB — newer movies &amp; series<tspan x="106" dy="14"><tspan data-src-tm>6,545</tspan> titles · recent + series</tspan></text>
+        <rect x="252" y="42" width="176" height="48" rx="8" fill="#1b2232" stroke="#7c9cff"/><text x="340" y="62">One corpus — one table<tspan x="340" dy="14"><tspan data-count>16,287</tspan> titles</tspan></text>
+        <rect x="476" y="42" width="240" height="48" rx="8" fill="#1b2232" stroke="#4fd1c5"/><text x="596" y="62">enrich + embed<tspan x="596" dy="14"><tspan data-dims>1,998</tspan>-d vectors in SQL Server</tspan></text>
+      </g>
+      <g stroke="#7c9cff" stroke-width="1.5" marker-end="url(#corpus-arr)">
+        <line x1="208" y1="34" x2="246" y2="58"/><line x1="208" y1="98" x2="246" y2="74"/>
+        <line x1="428" y1="66" x2="470" y2="66"/>
+      </g>
+    </svg>
+    </div>
+    <p class="muted small">Both sources are free to use: MovieLens is an open research dataset from
+       GroupLens at the University of Minnesota, and TMDB offers free API access with attribution.
+       Overviews come from TMDB when an API key is set, otherwise from Wikipedia (CC BY-SA). The
+       corpus is extensible, not frozen: <code>dotnet run -- import-tmdb</code> ingests newer
+       entries — popular recent movies plus series of any year — idempotently, and <code>embed</code>
+       then vectors whatever is new.</p>
+    <p class="muted small">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+  </div>
+
+  <div class="src-grid">
+    <div class="card src-card">
+      <h3>MovieLens <a href="https://grouplens.org/datasets/movielens/" rel="noopener">grouplens.org/datasets/movielens ↗</a></h3>
+      <p class="muted small">ml-latest-small — an open research dataset from GroupLens at the
+         University of Minnesota: one row per title, plus per-user ratings (0.5–5 stars) and
+         free-text tags. The tags feed the embedded document text. It ships no plot summaries —
+         the pipeline’s <code>enrich</code> step adds an overview per title from TMDB or Wikipedia
+         (§03), so MovieLens rows are overviewed like any other.</p>
+      <dl class="src-rec">
+        <div><dt>title</dt><dd data-ml-t>Toy Story (1995)</dd></div>
+        <div><dt>genres</dt><dd data-ml-g>Adventure, Animation, Children, Comedy, Fantasy</dd></div>
+        <div><dt>ratings</dt><dd data-ml-r>215 users · average ★ 3.92</dd></div>
+        <div><dt>overview</dt><dd>not in the dataset — added by enrich (§03)</dd></div>
+      </dl>
+    </div>
+    <div class="card src-card">
+      <h3>TMDB <a href="https://www.themoviedb.org/" rel="noopener">themoviedb.org ↗</a></h3>
+      <p class="muted small">Free API with attribution: popular recent movies (from 2023) and
+         popular series of any year. Votes become rating aggregates; overviews arrive with the
+         result, so these rows skip the separate enrichment round.</p>
+      <dl class="src-rec">
+        <div><dt>title</dt><dd data-tm-t>Game of Thrones (2011) · series</dd></div>
+        <div><dt>votes</dt><dd data-tm-v>28,242 voters · average 8.5/10</dd></div>
+        <div><dt>stored</dt><dd data-tm-s>AvgRating 4.24 · RatingCount 28,242</dd></div>
+        <div><dt>overview</dt><dd data-tm-o>“Seven noble families fight for control of the mythical land of Westeros…”</dd></div>
+      </dl>
+    </div>
+  </div>
 </section>
 
 <!-- ============================================================ 02 meaning -->
@@ -713,6 +772,7 @@ builder.Services.AddSingleton&lt;IEmbeddingGenerator&lt;string,
 
   <div class="card">
     <h3>How this pattern reaches enterprise systems: RAG, simplified</h3>
+    <div class="diagram-scroll">
     <svg id="rag-svg" viewBox="0 0 720 112" role="img" aria-label="Simplified retrieval-augmented generation pipeline: documents are embedded and stored as vector columns; a question is embedded, the closest stored chunks are retrieved with one SQL query, and the language model writes an answer from them">
       <defs>
         <marker id="rag-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
@@ -736,6 +796,7 @@ builder.Services.AddSingleton&lt;IEmbeddingGenerator&lt;string,
       <text x="360" y="88" text-anchor="middle" font-size="9" fill="#8b94a7" font-family="ui-monospace, Menlo, monospace">every question: embed it, retrieve with one SQL query, let the model write</text>
       <text x="360" y="102" text-anchor="middle" font-size="9" fill="#8b94a7" font-family="ui-monospace, Menlo, monospace">retrieval stays measurable — and the filters you saw in §03 ride along</text>
     </svg>
+    </div>
     <p class="muted small">Simplified diagram, illustrative: it shows where this repo's exact search
        plugs into a retrieval-augmented generation system. Nothing here is measured — the measurements
        are in §05.</p>

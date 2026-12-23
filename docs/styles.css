@@ -78,6 +78,9 @@ label { display: block; font-size: 0.75rem; text-transform: uppercase; letter-sp
 /* ---------- sections ---------- */
 main { max-width: var(--maxw); margin: 0 auto; padding: 0 1.5rem; }
 .section { padding: 5rem 0 2rem; }
+/* Vertical rhythm between stacked top-level blocks inside a section; adjacent margins
+   collapse, so blocks that already space themselves are unaffected. */
+.section > * + * { margin-top: 1.25rem; }
 .section.wide { max-width: none; }
 .section-head { max-width: 72ch; margin-bottom: 2rem; }
 .section-head p { color: #c6cddb; font-size: 1.05rem; }
@@ -267,6 +270,18 @@ kbd { font-family: var(--mono); font-size: 0.8em; border: 1px solid var(--line);
 .swap-table td:nth-child(2) { color: var(--accent-2); }
 .rag-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 1.25rem; margin-top: 1.25rem; align-items: start; }
 #rag-svg { width: 100%; height: auto; display: block; margin-top: 0.5rem; }
+#corpus-svg { width: 100%; height: auto; display: block; margin-top: 0.5rem; }
+/* Wide SVG diagrams stay legible on phones by scrolling sideways instead of shrinking. */
+.diagram-scroll { overflow-x: auto; }
+@media (max-width: 700px) { .diagram-scroll > svg { min-width: 620px; } }
+/* One record per source, filled from the live export so the panels never drift. */
+.src-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+.src-card h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.6rem; }
+.src-rec { margin: 0.9rem 0 0; display: flex; flex-direction: column; gap: 0.4rem; font-family: var(--mono); font-size: 0.78rem; }
+.src-rec > div { display: grid; grid-template-columns: 5.2rem 1fr; gap: 0.6rem; align-items: baseline; }
+.src-rec dt { color: var(--muted); }
+.src-rec dd { margin: 0; color: #c6cddb; overflow-wrap: anywhere; }
+@media (max-width: 900px) { .src-grid { grid-template-columns: 1fr; } }
 .sub-head { margin: 2.5rem 0 1rem; font-size: 1.2rem; color: #e6e9f0; }
 .mech-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
 .mech { padding: 1rem; display: flex; flex-direction: column; gap: 0.3rem; }
