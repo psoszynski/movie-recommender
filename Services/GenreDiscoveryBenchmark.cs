@@ -78,14 +78,30 @@ public sealed class GenreDiscoveryBenchmark(
             Environment.GetEnvironmentVariable("MOVIEREC_EXPERIMENTS_DIR")
             ?? Path.Combine(Directory.GetCurrentDirectory(), "experiments", "genre-discovery"),
             "full");
-        var (bIds, bVectors) = ReadExperimentCache(cacheDir, d);
-        if (!bIds.SequenceEqual(subIds))
-        {
-            var missing = subIds.Except(bIds).Count();
-            var extra = bIds.Except(subIds).Count();
+        var (bIdsAll, bVectorsAll) = ReadExperimentCache(cacheDir, d);
+        // The cache outlives corpus edits: ledgered ids may no longer be in the database
+        // (e.g. rows removed by the TMDB-only cleanup). Keep only the rows whose id
+        // still exists, in ledger order, so the A/B comparison stays valid.
+        var dbIdSet = allIds.ToHashSet();
+        var kept = Enumerable.Range(0, bIdsAll.Length).Where(i => dbIdSet.Contains(bIdsAll[i])).ToArray();
+        if (kept.Length != bIdsAll.Length)
+            log.LogInformation("Experiment cache: {Kept} of {Total} ledgered vectors are still in the corpus; the rest are ignored.",
+                kept.Length, bIdsAll.Length);
+        // The ledger is append-only across runs, so its order need NOT match the
+        // database's MovieId order. Align B to the overview subset by id — set
+        // membership first, then reorder — so the paired A/B comparison below stays
+        // valid no matter what order the cache happened to be built in.
+        var subIdSet = subIds.ToHashSet();
+        var bIdSet = kept.Select(i => bIdsAll[i]).ToHashSet();
+        var missing = subIdSet.Count(id => !bIdSet.Contains(id));
+        var extra = bIdSet.Count(id => !subIdSet.Contains(id));
+        if (missing != 0 || extra != 0)
             throw new InvalidOperationException(
                 $"Experiment B cache membership does not match the overview subset ({missing} missing, {extra} unexpected) — the A/B comparison would be invalid. Re-run `experiment-embed`.");
-        }
+        var vecById = new Dictionary<int, float[]>(bIdSet.Count);
+        foreach (var i in kept) vecById[bIdsAll[i]] = bVectorsAll[i];
+        var bIds = subIds;
+        var bVectors = subIds.Select(id => vecById[id]).ToArray();
         var genreById = allIds.Zip(allGenres).ToDictionary(p => p.First, p => p.Second);
         var bGenres = bIds.Select(id => genreById[id]).ToArray();
         var bRes = Evaluate("contentOnly", "title + overview only (Experiment B cache)", bIds, bGenres, bVectors, ct);

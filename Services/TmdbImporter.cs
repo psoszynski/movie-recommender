@@ -18,20 +18,19 @@ public sealed record TmdbImportOptions(
     bool IncludeTv);
 
 /// <summary>
-/// Optional step: add popular titles that MovieLens doesn't have, straight from TMDB's
-/// /discover endpoints. Movies are limited to a release year and later; series have no
-/// date limit. "Popular" = at least N votes, sorted by TMDB popularity.
+/// The corpus source: popular titles from TMDB's /discover endpoints. Movies are
+/// limited to a release year and later; series have no date limit. "Popular" =
+/// at least N votes, sorted by TMDB popularity.
 ///
 /// Notes:
 ///  * /discover returns at most 500 pages (10k results) per query, so we slice the query by
 ///    release month (movies) or first-air year (series).
-///  * Overviews arrive with the discover results, so these rows skip the `enrich` step and
-///    go straight to `embed`. Titles without an overview are skipped: they can't be embedded.
-///  * TMDB movie and TV ids overlap, so MovieId is offset (movies 10M+, series 20M+) to stay
-///    clear of MovieLens ids and of each other. MediaType + TmdbId identify a title.
-///  * There are no per-user ratings: AvgRating is vote_average/2 (0–5 scale) and
-///    RatingCount is vote_count. Source = "tmdb" marks these rows.
-///  * Idempotent: titles already in the database (including MovieLens ones) are skipped.
+///  * Overviews arrive with the discover results, so rows go straight to `embed`.
+///    Titles without an overview are skipped: they can't be embedded.
+///  * TMDB movie and TV ids overlap, so MovieId is offset (movies 10M+, series 20M+)
+///    to keep the two namespaces apart. MediaType + TmdbId identify a title.
+///  * AvgRating is vote_average/2 (0–5 scale) and VoteCount is vote_count.
+///  * Idempotent: titles already in the database are skipped.
 /// </summary>
 public sealed class TmdbImporter(MovieDbContext db, IHttpClientFactory httpFactory, ILogger<TmdbImporter> log)
 {
@@ -40,7 +39,8 @@ public sealed class TmdbImporter(MovieDbContext db, IHttpClientFactory httpFacto
     private const int TvIdOffset = 20_000_000;
     private const int FirstTvYear = 1940;
 
-    // MovieLens genre names, so TMDB titles filter the same way with --genre.
+    // TMDB's compound genre names, split into the single words the --genre filter
+    // and the visualisation use (Sci-Fi, Action, Adventure, …).
     private static readonly Dictionary<string, string[]> GenreAliases = new()
     {
         ["Science Fiction"] = ["Sci-Fi"],
@@ -119,13 +119,12 @@ public sealed class TmdbImporter(MovieDbContext db, IHttpClientFactory httpFacto
                     MovieId = (type == "movie" ? MovieIdOffset : TvIdOffset) + r.Id,
                     TmdbId = r.Id,
                     MediaType = type,
-                    Source = "tmdb",
                     Title = Truncate(title.Trim(), 300),
                     Year = date is { Length: >= 4 } && int.TryParse(date.AsSpan(0, 4), out var y) ? y : null,
                     Genres = Truncate(string.Join('|', genreNames), 200),
                     Overview = r.Overview.Trim(),
                     AvgRating = Math.Round(r.VoteAverage / 2, 2),
-                    RatingCount = r.VoteCount,
+                    VoteCount = r.VoteCount,
                 });
                 added++;
             }

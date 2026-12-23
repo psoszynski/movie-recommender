@@ -13,13 +13,13 @@ namespace MovieRecommender.Services;
 /// Phase 4 experiment — "Can Qwen3 discover genres without being told what they are?"
 ///
 /// Experiment A (the baseline) is the production embedding: title + year + genres +
-/// user tags + overview (see <see cref="EmbedService.BuildDocumentText"/>).
+/// overview (see <see cref="EmbedService.BuildDocumentText"/>).
 /// Experiment B deliberately withholds every piece of structured metadata and embeds
 /// *content only*:
 ///
 ///     B:  "&lt;Title&gt;. &lt;Overview, verbatim&gt;"
 ///
-/// Genre names, user tags, release year, ratings and category identifiers are excluded.
+/// Genre names, release year, vote aggregates and category identifiers are excluded.
 /// Words that happen to occur naturally inside a plot summary are kept — stripping
 /// them would be editing the data, not testing the model. Genre labels are used only
 /// later, for evaluation; they never influence what the model sees here.
@@ -73,7 +73,7 @@ public sealed class GenreDiscoveryService(
             .Where(m => m.Overview != null && m.Overview != "")
             .OrderBy(m => m.MovieId)
             .ToListAsync(ct);
-        if (eligible.Count == 0) { log.LogError("No movies with an overview — run `enrich` first."); return; }
+        if (eligible.Count == 0) { log.LogError("No titles with an overview — run `import` first."); return; }
 
         var sample = pilot ? SelectStratified(eligible, PilotSize) : eligible;
         log.LogInformation("Experiment B (content-only): {Mode} — {Total} movies eligible, sample {N}",
@@ -92,7 +92,7 @@ public sealed class GenreDiscoveryService(
             var text = BuildContentOnlyText(m);
             if (System.Text.RegularExpressions.Regex.IsMatch(m.Title, @"\(\d{4}\)\s*$"))
                 log.LogError("Title of movie {Id} still carries a year suffix: {Title}", m.MovieId, m.Title);
-            if (text.Contains("Genres:") || text.Contains("Tags:"))
+            if (text.Contains("Genres:"))
                 log.LogError("Composed text for movie {Id} contains structured markers", m.MovieId);
             log.LogInformation("  input[{Id}]: {Text}", m.MovieId,
                 text.Length > 150 ? text[..150] + "…" : text);

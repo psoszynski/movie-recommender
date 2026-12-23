@@ -12,7 +12,7 @@ namespace MovieRecommender.Services;
 /// show *real* data instead of a toy illustration.
 ///
 /// The snapshot carries TWO embedding-input datasets side by side (same model, same 1998 dims):
-///   * full        — Experiment A: title + year + genres + tags + overview (production input)
+///   * full        — Experiment A: title + year + genres + overview (production input)
 ///   * contentOnly — Experiment B: title + overview only, from the gitignored experiment cache
 /// Each dataset gets its own PCA basis, exact neighbours and sample-query rankings; the movie
 /// metadata itself is exported ONCE and shared. Raw embedding vectors are never exported for
@@ -21,7 +21,7 @@ namespace MovieRecommender.Services;
 /// demonstrations working).
 ///
 /// What it does:
-///   1. Loads every embedded title (movies and series) with at least <c>minRatings</c> ratings
+///   1. Loads every embedded title (movies and series) with at least <c>minVotes</c> votes
 ///      (0 = everything; raise it to shrink the file and favour titles people recognise).
 ///   2. Runs PCA (1998 → 3) per dataset, so the browser can plot movies as points in 3-D. PCA is
 ///      a linear projection, so distances are only approximately preserved — the page says so.
@@ -44,14 +44,14 @@ public sealed class VizExportService(MovieDbContext db, EmbedService embed, ILog
         "serial killer hunted by an FBI profiler",
     ];
 
-    public async Task RunAsync(string outputPath, int minRatings, CancellationToken ct)
+    public async Task RunAsync(string outputPath, int minVotes, CancellationToken ct)
     {
         var rows = await db.Movies
-            .Where(m => m.Embedding != null && m.RatingCount >= minRatings)
+            .Where(m => m.Embedding != null && m.VoteCount >= minVotes)
             .OrderBy(m => m.MovieId)
             .Select(m => new
             {
-                m.MovieId, m.Title, m.Year, m.Genres, m.AvgRating, m.RatingCount, m.MediaType, m.Source,
+                m.MovieId, m.Title, m.Year, m.Genres, m.AvgRating, m.VoteCount, m.MediaType,
                 Overview = m.Overview == null ? "" : m.Overview.Substring(0, 140),
                 m.EmbeddingText,
                 Embedding = m.Embedding!.Value,
@@ -66,8 +66,8 @@ public sealed class VizExportService(MovieDbContext db, EmbedService embed, ILog
         // Experiment B vectors from the gitignored cache, matched to exported rows by movie id.
         var bByRow = LoadContentOnlyByRow(rows.Select(r => r.MovieId).ToArray());
         var bRowIdx = Enumerable.Range(0, n).Where(i => bByRow[i] != null).ToArray();
-        log.LogInformation("Exporting {Count} movies with ≥{Min} ratings ({B} with content-only vectors)",
-            n, minRatings, bRowIdx.Length);
+        log.LogInformation("Exporting {Count} titles with ≥{Min} votes ({B} with content-only vectors)",
+            n, minVotes, bRowIdx.Length);
 
         // Sample queries are embedded ONCE — the query text is identical for both datasets;
         // only the document vectors being compared against differ.
@@ -86,7 +86,9 @@ public sealed class VizExportService(MovieDbContext db, EmbedService embed, ILog
         // ---- Featured movies with full vectors (for the "what is an embedding" bar demo and
         // the cosine-matrix demo). The raw-vector rule applies to the corpus; these four
         // examples are the accepted exception that keeps the educational demos working.
-        string[] featuredTitles = ["Toy Story", "The Matrix", "WALL·E", "Toy Story 2"];
+        // The two Spider-Man titles are the same franchise (near-identical vectors);
+        // the other two are recent animation, for contrast.
+        string[] featuredTitles = ["The Wild Robot", "Spider-Man: Across the Spider-Verse", "Spider-Man: Brand New Day", "Inside Out 2"];
         var featured = featuredTitles
             .Select(t => rows.FindIndex(r => r.Title == t))
             .Where(i => i >= 0)
@@ -110,9 +112,8 @@ public sealed class VizExportService(MovieDbContext db, EmbedService embed, ILog
                 y = r.Year,
                 g = r.Genres,
                 r = r.AvgRating is double a ? Math.Round(a, 2) : (double?)null,
-                n = r.RatingCount,
+                n = r.VoteCount,
                 ty = r.MediaType,
-                s = r.Source,
                 o = r.Overview,
             }),
             datasets = new Dictionary<string, VizDataset?>
@@ -277,7 +278,7 @@ public sealed class VizExportService(MovieDbContext db, EmbedService embed, ILog
             result[row] = vec;
         }
         if (skipped > 0)
-            log.LogWarning("{Skipped} cached movies are not in this export (min-ratings filter?) — skipped.", skipped);
+            log.LogWarning("{Skipped} cached titles are not in this export (min-votes filter?) — skipped.", skipped);
         return result;
     }
 }

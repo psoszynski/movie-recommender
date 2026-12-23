@@ -20,7 +20,7 @@ namespace MovieRecommender.Services;
 ///    return 4096-d vectors and fail the dimension check below.
 ///  * nomic-embed-text was an *asymmetric* model needing "search_document: "/"search_query: "
 ///    prefixes; qwen3-embedding needs none (see EmbeddingConfig.DocumentPrefix/QueryPrefix).
-///  * We embed a composed text (title, year, genres, overview, popular tags) rather than
+///  * We embed a composed text (title, year, genres, overview) rather than
 ///    the overview alone — the metadata carries real signal for recommendations.
 ///  * Resumable + self-healing: rows with no vector, or whose EmbeddingText no longer matches
 ///    the freshly built document text, are (re)processed. --force wipes everything first.
@@ -46,26 +46,16 @@ public sealed class EmbedService(
                 .SetProperty(m => m.EmbeddingModel, (string?)null), ct);
         }
 
-        // Pull the top-5 tags per movie in one query instead of N+1 lazy loads.
-        var topTags = (await db.Tags
-                .GroupBy(t => new { t.MovieId, Text = t.Text.ToLower() })
-                .Select(g => new { g.Key.MovieId, g.Key.Text, Count = g.Count() })
-                .ToListAsync(ct))
-            .GroupBy(x => x.MovieId)
-            .ToDictionary(
-                g => g.Key,
-                g => g.OrderByDescending(x => x.Count).Take(5).Select(x => x.Text).ToArray());
-
         // Stale detection: recompute the document text for every movie and re-embed those
-        // whose stored EmbeddingText differs (e.g. an overview arrived after the first embed
-        // pass, or BuildDocumentText changed). Cheap: 10k string builds in memory.
+        // whose stored EmbeddingText differs (e.g. BuildDocumentText changed). Cheap:
+        // a few thousand string builds in memory.
         //
         // We compare EmbeddingText, not Embedding, on purpose: EmbeddingText and Embedding are
         // always written together, and EF Core 11.0.0 materialises a nullable SqlVector<float>?
         // entity property as null even when the column has data (projections work fine).
         var all = await db.Movies.OrderBy(m => m.MovieId).ToListAsync(ct);
         var pending = all
-            .Select(m => (Movie: m, Text: BuildDocumentText(m, topTags.GetValueOrDefault(m.MovieId, []))))
+            .Select(m => (Movie: m, Text: BuildDocumentText(m)))
             .Where(x => x.Movie.EmbeddingText != x.Text)
             .ToList();
 
@@ -102,13 +92,12 @@ public sealed class EmbedService(
     /// The text the model sees. Keep it human-readable: you can inspect Movie.EmbeddingText
     /// in the DB to understand why a movie matched a query.
     /// </summary>
-    public static string BuildDocumentText(Movie m, string[] tags)
+    public static string BuildDocumentText(Movie m)
     {
         var sb = new StringBuilder(EmbeddingConfig.DocumentPrefix);
         sb.Append(m.Title);
         if (m.Year is int y) sb.Append(" (").Append(y).Append(')');
         if (m.Genres.Length > 0) sb.Append(". Genres: ").Append(m.Genres.Replace('|', ','));
-        if (tags.Length > 0) sb.Append(". Tags: ").Append(string.Join(", ", tags));
         if (!string.IsNullOrWhiteSpace(m.Overview)) sb.Append(". ").Append(m.Overview);
         return sb.ToString();
     }
